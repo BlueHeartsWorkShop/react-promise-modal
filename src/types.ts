@@ -117,7 +117,7 @@ export interface ModalStore {
   getServerSnapshot: () => readonly ModalEntry[]
   open: {
     <T>(render: ModalRenderFn<T>, options: ModalOpenOptions<T> & { rejectOnDismiss: true }): ModalPromise<T>
-    <T, D = T>(render: ModalRenderFn<T>, options: ModalOpenOptions<T> & { dismissValue: D; rejectOnDismiss?: false }): ModalPromise<T | D>
+    <T, D = T>(render: ModalRenderFn<T>, options: Omit<ModalOpenOptions<T>, 'dismissValue'> & { dismissValue: D; rejectOnDismiss?: false }): ModalPromise<T | D>
     <T>(render: ModalRenderFn<T>, options?: ModalOpenOptions<T>): ModalPromise<T | undefined>
   }
   confirm: (options?: ConfirmOptions | string) => ModalPromise<boolean>

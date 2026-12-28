@@ -75,12 +75,12 @@ function focusFirstFocusable(dialog: HTMLDialogElement): boolean {
 
 function focusAutofocus(dialog: HTMLDialogElement): boolean {
   for (const candidate of dialog.querySelectorAll<HTMLElement>('[data-rpm-autofocus]')) {
-    if (isDisabled(candidate)) continue
+    if (isDisabled(candidate) || candidate.closest('[inert], [hidden]')) continue
     candidate.focus()
     if (document.activeElement === candidate) return true
   }
   for (const candidate of dialog.querySelectorAll<HTMLElement>('[autofocus]')) {
-    if (isDisabled(candidate)) continue
+    if (isDisabled(candidate) || candidate.closest('[inert], [hidden]')) continue
     candidate.focus()
     if (document.activeElement === candidate) return true
   }
@@ -164,7 +164,12 @@ export function ModalDialog({ entry, store, index, isTop, className, suspenseFal
         const rootFocus = fallbackFocusRef.current ?? active
         if (rootFocus) rootFocusByDialog.set(dialog, rootFocus)
       }
-      dialog.showModal()
+      try {
+        dialog.showModal()
+      } catch (error) {
+        reject(error)
+        return
+      }
       tryAutofocus()
     }
 

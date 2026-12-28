@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-28
+
+### Added
+
+- Re-exported the `ModalRenderFn` type from the package entry point (`src/index.ts`).
+
+### Fixed
+
+- Fixed `ModalStore['open']` overload #2 intersecting `dismissValue?: T` with `dismissValue: D` into `never` when `D` is not assignable to `T` (now uses `Omit<ModalOpenOptions<T>, 'dismissValue'>`).
+- Wrapped `ModalRoot` output in a React Fragment so its emitted return type is `JSX.Element` instead of `JSX.Element[]` for strict React 18 consumer compatibility.
+- Added `[store]` to the cleanup `useEffect` dependency array in `useUnsavedChangesPrompt` so replacing `ModalProvider`'s `store` dismisses and clears any pending prompt from the previous store.
+- Guarded `focusAutofocus` loops in `ModalDialog` against candidates inside `[inert]` or `[hidden]` ancestors.
+- Wrapped `dialog.showModal()` in `try/catch` inside `ModalDialog` so unexpected browser errors reject the modal promise cleanly instead of leaving a stuck stack entry.
+
 ## [0.1.3] - 2026-12-28
 
 ### Changed
@@ -66,7 +80,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional stylesheet with `--rpm-*` custom properties and dark mode.
 - ESM and CommonJS builds with TypeScript declarations.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.0...v0.1.1

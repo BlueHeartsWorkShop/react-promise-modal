@@ -10,7 +10,7 @@ import {
   ModalRoot,
   useModal,
 } from '../src'
-import type { ModalPromise } from '../src'
+import type { ModalPromise, ModalRenderFn } from '../src'
 
 afterEach(() => {
   act(() => modal.closeAll())
@@ -1070,5 +1070,82 @@ describe('round 5 regressions', () => {
     expect(screen.getByRole('button', { name: 'Legend' })).toHaveFocus()
     act(() => result.close())
     await expect(result).resolves.toBeUndefined()
+  })
+})
+
+describe('round 6 regressions', () => {
+  it('supports distinct T and D types in modal.open dismissValue overload and exports ModalRenderFn', async () => {
+    render(<ModalRoot />)
+    const renderModal: ModalRenderFn<number> = () => null
+    const explicit = begin(() => modal.open<number, null>(renderModal, {
+      ariaLabel: 'Distinct dismissValue explicit',
+      dismissValue: null,
+    }))
+    act(() => explicit.close())
+    await expect(explicit).resolves.toBeNull()
+
+    const inferred = begin(() => modal.open(({ resolve }) => {
+      void resolve
+      return null
+    }, {
+      ariaLabel: 'Distinct dismissValue inferred',
+      dismissValue: 'cancelled' as const,
+    }))
+    act(() => inferred.close())
+    const value: unknown | 'cancelled' = await inferred
+    expect(value).toBe('cancelled')
+
+    const typedRender = begin(() => modal.open((props: Parameters<ModalRenderFn<number>>[0]) => {
+      void props.resolve
+      return null
+    }, {
+      ariaLabel: 'Distinct dismissValue inferred T',
+      dismissValue: 'cancelled' as const,
+    }))
+    act(() => typedRender.close())
+    const typedValue: number | 'cancelled' = await typedRender
+    expect(typedValue).toBe('cancelled')
+  })
+
+  it('skips [data-rpm-autofocus] and [autofocus] inside [inert] or [hidden] containers', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.open<void>(() => (
+      <div>
+        <div {...({ inert: '' } as Record<string, unknown>)}>
+          <button type="button" data-rpm-autofocus="">Inert data-rpm-autofocus</button>
+        </div>
+        <div hidden>
+          <button type="button" data-rpm-autofocus="">Hidden data-rpm-autofocus</button>
+        </div>
+        <div {...({ inert: '' } as Record<string, unknown>)}>
+          <button type="button" autoFocus>Inert autofocus</button>
+        </div>
+        <div hidden>
+          <button type="button" autoFocus>Hidden autofocus</button>
+        </div>
+        <button type="button" data-rpm-autofocus="">Visible candidate</button>
+      </div>
+    ), { ariaLabel: 'Inert and hidden autofocus' }))
+    expect(screen.getByRole('button', { name: 'Visible candidate' })).toHaveFocus()
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('rejects the promise and removes the entry if dialog.showModal() throws', async () => {
+    const store = createModalStore()
+    const boom = new Error('showModal failed')
+    const showModalSpy = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(() => {
+      throw boom
+    })
+    try {
+      render(<ModalRoot store={store} />)
+      const result = begin(() => store.open<void>(() => <p>Broken dialog</p>, {
+        ariaLabel: 'Broken showModal',
+      }))
+      await expect(result).rejects.toBe(boom)
+      expect(store.getSnapshot()).toHaveLength(0)
+    } finally {
+      showModalSpy.mockRestore()
+    }
   })
 })

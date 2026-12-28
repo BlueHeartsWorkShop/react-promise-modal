@@ -19,7 +19,7 @@ export function useUnsavedChangesPrompt(
   useEffect(() => () => {
     pendingPromptRef.current?.close('unmount')
     pendingPromptRef.current = null
-  }, [])
+  }, [store])
 
   useEffect(() => {
     if (!when && pendingPromptRef.current) {

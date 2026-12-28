@@ -176,27 +176,31 @@ export function ModalRoot({
   const store = storeOverride ?? contextStore
   const stack = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
 
-  return stack.map((entry, index) => (
-    <ModalDialog
-      key={entry.key}
-      entry={entry}
-      store={store}
-      index={index}
-      isTop={index === stack.length - 1}
-      className={className}
-      suspenseFallback={suspenseFallback}
-      render={(props) => {
-        switch (entry.kind) {
-          case 'custom':
-            return entry.render(props)
-          case 'confirm':
-            return renderConfirm({ ...props, options: entry.options })
-          case 'alert':
-            return renderAlert({ ...props, options: entry.options })
-          case 'prompt':
-            return renderPrompt({ ...props, options: entry.options })
-        }
-      }}
-    />
-  ))
+  return (
+    <>
+      {stack.map((entry, index) => (
+        <ModalDialog
+          key={entry.key}
+          entry={entry}
+          store={store}
+          index={index}
+          isTop={index === stack.length - 1}
+          className={className}
+          suspenseFallback={suspenseFallback}
+          render={(props) => {
+            switch (entry.kind) {
+              case 'custom':
+                return entry.render(props)
+              case 'confirm':
+                return renderConfirm({ ...props, options: entry.options })
+              case 'alert':
+                return renderAlert({ ...props, options: entry.options })
+              case 'prompt':
+                return renderPrompt({ ...props, options: entry.options })
+            }
+          }}
+        />
+      ))}
+    </>
+  )
 }

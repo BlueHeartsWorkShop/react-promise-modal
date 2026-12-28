@@ -8,6 +8,20 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-28
+
+### Added
+
+- 패키지 엔트리포인트(`src/index.ts`)에서 `ModalRenderFn` 타입을 re-export했습니다.
+
+### Fixed
+
+- `ModalStore['open']` 오버로드 #2에서 `dismissValue?: T`와 `dismissValue: D`가 교차되어 `D`가 `T`에 할당 불가능할 때 `never`로 축소되던 타입 결함을 수정했습니다(`Omit<ModalOpenOptions<T>, 'dismissValue'>` 적용).
+- `ModalRoot` 반환값을 React Fragment로 래핑해 방출되는 반환 타입을 `JSX.Element[]`에서 `JSX.Element`로 정규화했습니다.
+- `useUnsavedChangesPrompt` 정리 `useEffect` 의존성에 `store`를 추가해 런타임에 `ModalProvider`의 `store`가 교체될 때 이전 스토어에 열린 프롬프트를 닫고 ref를 초기화하도록 수정했습니다.
+- `ModalDialog`의 `focusAutofocus`가 `[inert]` 또는 `[hidden]` 상위 요소 내부의 후보를 건너뛰도록 가드를 추가했습니다.
+- `ModalDialog`의 `dialog.showModal()` 호출을 `try/catch`로 감싸 예외 발생 시 스택 고착·미해결 Promise 없이 즉시 reject되도록 수정했습니다.
+
 ## [0.1.3] - 2026-12-28
 
 ### Changed
@@ -66,7 +80,8 @@
 - `--rpm-*` 커스텀 속성과 다크 모드를 지원하는 선택적 CSS.
 - TypeScript 선언을 포함한 ESM·CommonJS 빌드.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.0...v0.1.1

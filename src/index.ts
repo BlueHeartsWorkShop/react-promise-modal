@@ -15,6 +15,7 @@ export type {
   ModalKind,
   ModalOpenOptions,
   ModalPromise,
+  ModalRenderFn,
   ModalRenderProps,
   ModalStore,
   PromptOptions,

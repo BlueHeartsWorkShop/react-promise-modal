@@ -184,4 +184,37 @@ describe('useUnsavedChangesPrompt', () => {
     await user.click(screen.getByRole('button', { name: 'Leave' }))
     await expect(second).resolves.toBe(true)
   })
+
+  it('closes a stale pending prompt and clears ref when the context store changes', async () => {
+    const user = userEvent.setup()
+    const storeA = createModalStore()
+    const storeB = createModalStore()
+    let confirmLeave!: () => Promise<boolean>
+    function Editor() {
+      confirmLeave = useUnsavedChangesPrompt(true).confirmLeave
+      return null
+    }
+    const tree = (store: ReturnType<typeof createModalStore>) => (
+      <ModalProvider store={store}>
+        <Editor />
+        <ModalRoot />
+      </ModalProvider>
+    )
+
+    const app = render(tree(storeA))
+    let first!: Promise<boolean>
+    act(() => { first = confirmLeave() })
+    expect(storeA.getSnapshot()).toHaveLength(1)
+
+    app.rerender(tree(storeB))
+    await expect(first).resolves.toBe(false)
+    expect(storeA.getSnapshot()).toHaveLength(0)
+
+    let second!: Promise<boolean>
+    act(() => { second = confirmLeave() })
+    expect(second).not.toBe(first)
+    expect(storeB.getSnapshot()).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Leave' }))
+    await expect(second).resolves.toBe(true)
+  })
 })
