@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-inline-size: 45rem;
+  margin-inline: auto;
+  padding: 2.5rem 1rem;
+}
+
+section {
+  padding-block: 0.75rem 1.5rem;
+  border-block-start: 1px solid GrayText;
+}
+
+section label {
+  display: grid;
+  gap: 0.35rem;
+  margin-block-end: 1rem;
+}
+
+section :is(button, select, textarea) {
+  box-sizing: border-box;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+}
+
+section select {
+  justify-self: start;
+  max-inline-size: 100%;
+}
+
+section button {
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

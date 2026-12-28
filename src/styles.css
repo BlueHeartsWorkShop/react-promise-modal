@@ -1,0 +1,117 @@
+dialog[data-rpm-dialog] {
+  color-scheme: light dark;
+  --rpm-surface: #fff;
+  --rpm-text: #18202b;
+  --rpm-border: #cbd2dc;
+  --rpm-muted: #526071;
+  --rpm-primary: #2555ad;
+  --rpm-danger: #a32433;
+  --rpm-on-accent: #fff;
+  box-sizing: border-box;
+  inline-size: min(30rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  padding: 0;
+  border: 1px solid var(--rpm-border);
+  border-radius: 0.75rem;
+  background: var(--rpm-surface);
+  color: var(--rpm-text);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  dialog[data-rpm-dialog] {
+    --rpm-surface: #1d2430;
+    --rpm-text: #f1f4f8;
+    --rpm-border: #4e5b6e;
+    --rpm-muted: #b3bfd0;
+    --rpm-primary: #99bbff;
+    --rpm-danger: #ff9ba4;
+    --rpm-on-accent: #161c26;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  dialog[data-rpm-dialog] {
+    --rpm-surface: light-dark(#fff, #1d2430);
+    --rpm-text: light-dark(#18202b, #f1f4f8);
+    --rpm-border: light-dark(#cbd2dc, #4e5b6e);
+    --rpm-muted: light-dark(#526071, #b3bfd0);
+    --rpm-primary: light-dark(#2555ad, #99bbff);
+    --rpm-danger: light-dark(#a32433, #ff9ba4);
+    --rpm-on-accent: light-dark(#fff, #161c26);
+  }
+}
+
+dialog[data-rpm-dialog]:modal {
+  overscroll-behavior: contain;
+}
+
+dialog[data-rpm-dialog]::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+[data-rpm-dialog] [data-rpm-content] {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+[data-rpm-dialog] [data-rpm-title] {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+[data-rpm-dialog] [data-rpm-description] {
+  margin-block-start: 0.5rem;
+  color: var(--rpm-muted);
+}
+
+[data-rpm-dialog] [data-rpm-input] {
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 0.35rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--rpm-border);
+  border-radius: 0.35rem;
+  background: var(--rpm-surface);
+  color: var(--rpm-text);
+  font: inherit;
+}
+
+[data-rpm-dialog] [data-rpm-error] {
+  margin: 0.5rem 0 0;
+  color: var(--rpm-danger);
+}
+
+[data-rpm-dialog] [data-rpm-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+[data-rpm-dialog] [data-rpm-button] {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--rpm-border);
+  border-radius: 0.35rem;
+  background: var(--rpm-surface);
+  color: var(--rpm-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+[data-rpm-dialog] [data-rpm-variant='primary'] {
+  border-color: var(--rpm-primary);
+  background: var(--rpm-primary);
+  color: var(--rpm-on-accent);
+}
+
+[data-rpm-dialog] [data-rpm-variant='danger'] {
+  border-color: var(--rpm-danger);
+  background: var(--rpm-danger);
+  color: var(--rpm-on-accent);
+}
