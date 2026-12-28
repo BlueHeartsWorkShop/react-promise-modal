@@ -1,12 +1,20 @@
 # 변경 이력
 
-[English](./CHANGELOG.md)
+[English](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/CHANGELOG.md)
 
 `@blueheartsworkshop/react-promise-modal`의 주요 변경 사항을 기록합니다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며, 이 프로젝트는 [유의적 버전](https://semver.org/lang/ko/spec/v2.0.0.html)을 준수합니다.
 
 ## [Unreleased]
+
+## [0.1.3] - 2026-12-28
+
+### Changed
+
+- npmjs.com 호환을 위해 `CHANGELOG.md`와 `CHANGELOG.ko.md`의 상대 언어 전환 링크를 GitHub 절대 URL로 변환했습니다.
+- README 서식을 정비하고 데모 사이트에 `og:image` 및 favicon 메타데이터를 추가했습니다.
+- `README.md`와 `README.ko.md`에 영·한 엔지니어링 노트 백링크를 추가했습니다.
 
 ## [0.1.2] - 2026-12-28
 
@@ -58,7 +66,8 @@
 - `--rpm-*` 커스텀 속성과 다크 모드를 지원하는 선택적 CSS.
 - TypeScript 선언을 포함한 ESM·CommonJS 빌드.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/react-promise-modal/releases/tag/v0.1.0

@@ -1,12 +1,20 @@
 # Changelog
 
-[한국어](./CHANGELOG.ko.md)
+[한국어](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/CHANGELOG.ko.md)
 
 All notable changes to `@blueheartsworkshop/react-promise-modal` are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.3] - 2026-12-28
+
+### Changed
+
+- Converted relative language-switch links in `CHANGELOG.md` and `CHANGELOG.ko.md` to absolute GitHub URLs for npmjs.com compatibility.
+- Fixed README formatting and added `og:image` and favicon metadata to the demo site.
+- Added bilingual engineering note backlinks in `README.md` and `README.ko.md`.
 
 ## [0.1.2] - 2026-12-28
 
@@ -58,7 +66,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional stylesheet with `--rpm-*` custom properties and dark mode.
 - ESM and CommonJS builds with TypeScript declarations.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/react-promise-modal/releases/tag/v0.1.0
