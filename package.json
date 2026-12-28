@@ -1,6 +1,6 @@
 {
   "name": "@blueheartsworkshop/react-promise-modal",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "license": "MIT",
   "description": "Zero-dependency, Promise-based headless React modal stack built on native <dialog>",

@@ -36,7 +36,7 @@ All props are optional.
 | `subscribe(listener: () => void): () => void` | Registers a snapshot listener and returns an unsubscribe function. |
 | `getSnapshot(): readonly ModalEntry[]` | Current stack, oldest first. The array reference is stable between mutations. |
 | `getServerSnapshot(): readonly ModalEntry[]` | Stable empty stack for SSR and initial hydration. |
-| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T \| undefined>` | Enqueues custom content. Options default to an empty object. Returns `ModalPromise<T>` when `dismissValue` or `rejectOnDismiss: true` is supplied, and `ModalPromise<T \| undefined>` otherwise. |
+| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T \| undefined>` | Enqueues custom content. Options default to an empty object. Returns `ModalPromise<T>` when `rejectOnDismiss: true` is supplied, `ModalPromise<T \| D>` when `dismissValue: D` is supplied, and `ModalPromise<T \| undefined>` otherwise. |
 | `confirm(options?: ConfirmOptions \| string): ModalPromise<boolean>` | Fulfills with `true` on confirmation, `false` on cancel or dismissal. |
 | `alert(options?: AlertOptions \| string): ModalPromise<void>` | Fulfills with `undefined` on acknowledgment or dismissal. |
 | `prompt(options?: PromptOptions \| string): ModalPromise<string \| null>` | Fulfills with the submitted string, or `null` on cancel or dismissal. |
@@ -118,7 +118,7 @@ A render callback runs during React rendering. For hooks and local state, return
 
 | Type | Shape |
 | --- | --- |
-| `BuiltInConfirmRenderProps` | Extends `ModalRenderProps<boolean>` + `options: ConfirmOptions`. |
+| `BuiltInConfirmRenderProps` | Extends `ModalRenderProps<boolean>` with `options: ConfirmOptions`. |
 | `BuiltInAlertRenderProps` | Extends `ModalRenderProps<void>` with `options: AlertOptions`. |
 | `BuiltInPromptRenderProps` | Extends `ModalRenderProps<string \| null>` with `options: PromptOptions`. |
 
@@ -174,6 +174,7 @@ The first three attributes are present on every dialog. The remaining attributes
 | `data-rpm-actions` | Action button group. |
 | `data-rpm-button` | Action button. |
 | `data-rpm-variant` | Button variant `"primary"`, `"secondary"`, or `"danger"`. |
+| `data-rpm-autofocus` | Custom renderer element to focus right after `showModal()` (skips disabled or unfocusable candidates). |
 
 The optional stylesheet defines these properties on `dialog[data-rpm-dialog]`.
 

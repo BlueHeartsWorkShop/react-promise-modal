@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-28
+
+### Changed
+
+- Expanded EN/KO ecosystem comparison guide (`docs/comparison.md`, `docs/comparison.ko.md`) with a 7-option feature matrix, verified npm dependency/bundle snapshots, project-by-project selection guidance, and an API migration table from `window.*`, `sweetalert2`, and `@ebay/nice-modal-react`.
+- Updated the `README.md` and `README.ko.md` comparison table to cover `@ebay/nice-modal-react`, Radix/Headless UI, SweetAlert2, and manual `useState` + `<dialog>`, linked to the full comparison guide via absolute GitHub URLs.
+- Documented `data-rpm-autofocus` and exact `open<T>` return type overloads in `docs/api.md` and `docs/api.ko.md`.
+
 ## [0.1.1] - 2026-12-28
 
 ### Added
@@ -50,6 +58,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional stylesheet with `--rpm-*` custom properties and dark mode.
 - ESM and CommonJS builds with TypeScript declarations.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/react-promise-modal/releases/tag/v0.1.0

@@ -8,6 +8,14 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-28
+
+### Changed
+
+- 영·한 생태계 비교 문서(`docs/comparison.md`, `docs/comparison.ko.md`)를 7개 대안 비교 매트릭스, 실측 npm 의존성·번들 스냅샷, 프로젝트별 선택 기준, `window.*`·`sweetalert2`·`@ebay/nice-modal-react` API 마이그레이션 대응표로 확장.
+- `README.md`와 `README.ko.md`의 비교표를 `@ebay/nice-modal-react`, Radix/Headless UI, SweetAlert2, 직접 구현 `useState` + `<dialog>`까지 확장하고 npmjs.com 호환 절대 GitHub URL로 상세 비교 문서 연결.
+- `docs/api.md`와 `docs/api.ko.md`에 `data-rpm-autofocus` 속성 및 정확한 `open<T>` 반환 타입 오버로드 설명 보완.
+
 ## [0.1.1] - 2026-12-28
 
 ### Added
@@ -50,6 +58,7 @@
 - `--rpm-*` 커스텀 속성과 다크 모드를 지원하는 선택적 CSS.
 - TypeScript 선언을 포함한 ESM·CommonJS 빌드.
 
-[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/BlueHeartsWorkShop/react-promise-modal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/BlueHeartsWorkShop/react-promise-modal/releases/tag/v0.1.0

@@ -36,7 +36,7 @@
 | `subscribe(listener: () => void): () => void` | 스냅샷 리스너를 등록하고 해제 함수를 반환합니다. |
 | `getSnapshot(): readonly ModalEntry[]` | 현재 스택을 오래된 항목부터 반환합니다. 변경 전까지 배열 참조는 동일합니다. |
 | `getServerSnapshot(): readonly ModalEntry[]` | SSR과 초기 hydration에 사용하는 동일한 빈 스택입니다. |
-| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T \| undefined>` | 커스텀 콘텐츠를 추가합니다. 옵션 기본값은 빈 객체입니다. `dismissValue` 또는 `rejectOnDismiss: true`를 지정하면 `ModalPromise<T>`를, 그렇지 않으면 `ModalPromise<T \| undefined>`를 반환합니다. |
+| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T \| undefined>` | 커스텀 콘텐츠를 추가합니다. 옵션 기본값은 빈 객체입니다. `rejectOnDismiss: true`를 지정하면 `ModalPromise<T>`를, `dismissValue: D`를 지정하면 `ModalPromise<T \| D>`를, 그렇지 않으면 `ModalPromise<T \| undefined>`를 반환합니다. |
 | `confirm(options?: ConfirmOptions \| string): ModalPromise<boolean>` | 확인 시 `true`, 취소나 닫기 시 `false`로 이행합니다. |
 | `alert(options?: AlertOptions \| string): ModalPromise<void>` | 확인하거나 닫으면 `undefined`로 이행합니다. |
 | `prompt(options?: PromptOptions \| string): ModalPromise<string \| null>` | 제출한 문자열로 이행합니다. 취소하거나 닫으면 `null`입니다. |
@@ -174,6 +174,7 @@ function useUnsavedChangesPrompt(when: boolean, options?: UnsavedChangesPromptOp
 | `data-rpm-actions` | 동작 버튼 그룹. |
 | `data-rpm-button` | 동작 버튼. |
 | `data-rpm-variant` | 버튼 변형 `"primary"`, `"secondary"`, `"danger"` 중 하나. |
+| `data-rpm-autofocus` | `showModal()` 직후 포커스를 받을 커스텀 렌더러 요소(비활성·포커스 불가 후보는 건너뜀). |
 
 선택적 스타일시트는 `dialog[data-rpm-dialog]`에 다음 변수를 정의합니다.
 
