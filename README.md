@@ -1,84 +1,166 @@
-# react-promise-modal
+# @blueheartsworkshop/react-promise-modal
 
-Promise-based, headless modals for React 18 and later. The package uses native `<dialog>` and has no runtime dependencies beyond its React peers.
+[![npm version](https://img.shields.io/npm/v/@blueheartsworkshop/react-promise-modal?label=npm)](https://www.npmjs.com/package/@blueheartsworkshop/react-promise-modal)
+[![npm downloads](https://img.shields.io/npm/dm/@blueheartsworkshop/react-promise-modal?label=downloads)](https://www.npmjs.com/package/@blueheartsworkshop/react-promise-modal)
+[![CI](https://img.shields.io/github/actions/workflow/status/BlueHeartsWorkShop/react-promise-modal/ci.yml?branch=main&label=CI)](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/.github/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/LICENSE)
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6)
+![Zero Runtime Deps](https://img.shields.io/badge/runtime%20dependencies-0-0d9488)
+![React >=18](https://img.shields.io/badge/React-%3E%3D18-087ea4)
 
-[한국어 문서](./README.ko.md)
+**[Live Demo](https://blueheartsworkshop.github.io/react-promise-modal/)** · [API Reference](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/api.md) · [Behavior](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/behavior.md) · [Customizing](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/customizing.md) · [Examples](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/examples.md) · [Comparison](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/comparison.md) · [Troubleshooting](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/troubleshooting.md) · [한국어](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/README.ko.md)
+
+Await a dialog result directly in your React event handler. Use ready-made confirmations, alerts, and prompts or pass your own content to a typed modal stack built on native `<dialog>`.
+
+- **Promise results.** Use `await` for confirmation, input, and typed custom results.
+- **Native top layer.** Stack dialogs with `showModal()`, browser-managed focus, and configurable Escape and backdrop dismissal.
+- **Headless rendering.** Replace built-in content or import the optional stylesheet and customize its CSS variables.
+- **Unsaved changes.** Combine an in-app confirmation with the browser’s unload prompt.
+- **React 18 and later.** TypeScript declarations for ESM and CommonJS, with React and React DOM as peer dependencies.
+
+## Why React Promise Modal?
+
+| Feature | @blueheartsworkshop/react-promise-modal | @ebay/nice-modal-react | Manual `useState` + `<dialog>` |
+| --- | --- | --- | --- |
+| Awaitable results | Typed `open<T>` and built-in helpers | Promise-based `show()` with explicit settlement | Implement your own result contract |
+| Dialog primitive | Native `<dialog>` with a stack | Bring a dialog from your UI library | Native `<dialog>` with app-owned state |
+| Presentation | Built-in content, optional CSS, replaceable renderers | Depends on the chosen dialog component | App-owned content and CSS |
+
+## Entry points
+
+| Import | Use |
+| --- | --- |
+| `@blueheartsworkshop/react-promise-modal` | Store, hooks, components, and TypeScript types |
+| `@blueheartsworkshop/react-promise-modal/styles.css` | Optional styles for the dialog and built-in content |
+
+## Quick start
+
+In an existing React 18+ app with React DOM, install with either package manager. Mount one `ModalRoot` for the default store.
 
 ```sh
-pnpm add react-promise-modal
+npm install @blueheartsworkshop/react-promise-modal
+pnpm add @blueheartsworkshop/react-promise-modal
 ```
 
-Mount one `ModalRoot` per store. Import the optional stylesheet for the built-in presentation.
-
 ```tsx
-import { modal, ModalRoot } from 'react-promise-modal'
-import 'react-promise-modal/styles.css'
+import { modal, ModalRoot } from '@blueheartsworkshop/react-promise-modal'
+import '@blueheartsworkshop/react-promise-modal/styles.css'
 
 export function App() {
-  async function askToDelete() {
-    const confirmed = await modal.confirm({
-      title: 'Delete draft?',
-      description: 'Your local draft will be removed.',
-      confirmLabel: 'Delete',
-      destructive: true,
+  async function askForName() {
+    if (!(await modal.confirm('Rename the draft?'))) return
+    const name = await modal.prompt({
+      title: 'Draft name',
+      validate: (value) => value.trim() ? null : 'Enter a name.',
     })
-    if (confirmed) await modal.alert('Draft deleted.')
+    if (name !== null) await modal.alert(`New draft name: ${name}`)
   }
 
   return (
     <>
-      <button onClick={askToDelete}>Delete draft</button>
+      <button onClick={askForName}>Rename draft</button>
       <ModalRoot />
     </>
   )
 }
 ```
 
-## Controllers
+## Imperative Promise API
 
-Use `modal` for the default store. Use `useModal()` for the nearest provider's controller plus `stack`, `isOpen`, and `count`. For isolated stacks, create a store with `createModalStore()` and give it to `<ModalProvider store={store}>` or `<ModalRoot store={store} />`. Pass a store to `useModal(store)` to override context.
+`confirm` returns a boolean, `alert` resolves to `undefined`, and `prompt` returns the submitted string or `null` on cancellation or dismissal. A string argument sets the description.
 
-| Method | Result |
-| --- | --- |
-| `open<T>(render, options?)` | A typed modal promise |
-| `confirm(optionsOrDescription?)` | `true` on confirmation, `false` on cancellation or dismissal |
-| `alert(optionsOrDescription?)` | `undefined` on acknowledgment or dismissal |
-| `prompt(optionsOrDescription?)` | The submitted string, or `null` on cancellation or dismissal |
-| `close(id)` / `closeTop()` / `closeAll()` | Dismiss the specified dialog, top dialog, or current stack |
-
-Custom content receives `resolve`, `reject`, `close(value?)`, `dismiss(reason?)`, `titleId`, `descriptionId`, `isTop`, `index`, and `id`. Place `titleId` on a visible heading or set `ariaLabel` or `ariaLabelledBy` in the open options.
+The child confirmation opens above the draft review. Canceling it returns to the review, while confirming resolves the typed parent promise.
 
 ```tsx
-const choice = modal.open<'review' | 'skip'>(({ titleId, resolve }) => (
-  <div>
-    <h1 id={titleId}>Review this change?</h1>
-    <button onClick={() => resolve('review')}>Review</button>
-    <button onClick={() => resolve('skip')}>Skip</button>
-  </div>
-), { dismissValue: 'skip', closedBy: 'any' })
+import { modal } from '@blueheartsworkshop/react-promise-modal'
 
-console.log(choice.id, await choice)
+export function reviewDraft() {
+  return modal.open<'publish' | 'cancel'>(({ titleId, resolve }) => (
+    <section>
+      <h2 id={titleId}>Review draft</h2>
+      <button onClick={() => resolve('cancel')}>Cancel</button>
+      <button onClick={async () => {
+        if (await modal.confirm('Publish now?')) resolve('publish')
+      }}>Publish</button>
+    </section>
+  ), { dismissValue: 'cancel' })
+}
 ```
 
-Use `resolve(value)` or `close(value)` to fulfill the promise. Use `reject(reason)` to reject it directly. Dismissal by the browser, controller, `promise.close(reason?)`, or `dismiss(reason?)` resolves with `dismissValue` (defaults to `undefined`). Set `rejectOnDismiss: true` to receive a `ModalDismissError` with a `reason` and `modalId`. Active modal IDs must be unique within a store.
+## Headless customization
 
-## Native behavior and renderers
+Replace the root from Quick start with this root to customize confirmations. Use `renderAlert` and `renderPrompt` to replace the other built-ins.
 
-`closedBy` defaults to `closerequest` (Escape and other platform close requests). Use `any` to add backdrop dismissal or `none` to require an explicit action. Native focus and modality come from `showModal()`.
+```tsx
+import { ModalRoot } from '@blueheartsworkshop/react-promise-modal'
 
-Use `renderConfirm`, `renderAlert`, and `renderPrompt` on `ModalRoot` to replace the built-in components. Each renderer receives the original `options` and the typed render controls. Attach `titleId` and `descriptionId` to the corresponding content when using the default accessible labels. You can style the built-ins through the `data-rpm-*` attributes.
+export function AppModalRoot() {
+  return (
+    <ModalRoot renderConfirm={({ options, titleId, descriptionId, resolve }) => (
+      <section className="confirm-panel">
+        <h2 id={titleId}>{options.title ?? 'Confirm'}</h2>
+        <div id={descriptionId}>{options.description}</div>
+        <button type="button" onClick={() => resolve(false)}>
+          {options.cancelLabel ?? 'Cancel'}
+        </button>
+        <button type="button" onClick={() => resolve(true)}>
+          {options.confirmLabel ?? 'Confirm'}
+        </button>
+      </section>
+    )} />
+  )
+}
+```
 
 ## Unsaved changes
 
-`useUnsavedChangesPrompt(isDirty)` returns `isBlocked`, `confirmLeave()`, and `guard(action)`. Call `guard` around client-side navigation to run the action only after confirmation. The hook also registers a browser `beforeunload` handler while dirty. Pass `{ enableBeforeUnload: false }` to disable that handler or `{ confirmOptions: { ... } }` to customize the in-app dialog.
+Wrap an app-owned navigation action in `guard`. While the form is dirty, the hook also registers a `beforeunload` listener for reloads and tab closure.
+
+```tsx
+import { useUnsavedChangesPrompt } from '@blueheartsworkshop/react-promise-modal'
+
+export function BackButton({ dirty, goBack }: {
+  dirty: boolean
+  goBack: () => void
+}) {
+  const { guard } = useUnsavedChangesPrompt(dirty)
+  return <button onClick={() => void guard(goBack)}>Back to drafts</button>
+}
+```
+
+## Browser support and accessibility
+
+Use a browser with native `HTMLDialogElement.showModal()`. Older Safari releases with `showModal()` get pointer-based backdrop dismissal for `closedBy: "any"` when `closedBy` is missing. [Browser compatibility](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal#browser_compatibility)
+
+The browser manages modality and focus. Built-in destructive confirmations focus Cancel. Label custom content with `titleId` or `ariaLabel`, and test the keyboard and screen-reader flow for your own renderers.
+
+## Documentation
+
+| Guide | Covers |
+| --- | --- |
+| [API Reference](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/api.md) | Signatures, defaults, and styling hooks |
+| [Behavior](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/behavior.md) | Stack, dismissal, focus, and SSR |
+| [Customizing](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/customizing.md) | Renderers, themes, and isolated stores |
+| [Examples](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/examples.md) | Complete workflows and testing |
+| [Comparison](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/comparison.md) | Trade-offs with other dialog approaches |
+| [Troubleshooting](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/troubleshooting.md) | Common setup and browser issues |
+| [Changelog](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/CHANGELOG.md) | Release history |
 
 ## Development
 
+Use Node.js 22 and pnpm 12 to match CI. The Pages build writes to `dist-demo/`. Use `pnpm demo:build` to build into `demo/dist/`.
+
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm test
 pnpm build
 pnpm demo:dev
-pnpm demo:build
+pnpm build:demo
 ```
+
+[Contributing](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/CONTRIBUTING.md) · [Security policy](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/SECURITY.md)
+
+## License
+
+MIT. [LICENSE](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/LICENSE)

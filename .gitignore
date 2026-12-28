@@ -1,6 +1,7 @@
 node_modules
 dist
 demo/dist
+dist-demo
 .DS_Store
 coverage
 *.tsbuildinfo

@@ -1,19 +1,31 @@
 {
-  "name": "react-promise-modal",
+  "name": "@blueheartsworkshop/react-promise-modal",
   "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "description": "Zero-dependency, Promise-based headless React modal stack built on native <dialog>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/BlueHeartsWorkShop/react-promise-modal.git"
+    "url": "git+https://github.com/BlueHeartsWorkShop/react-promise-modal.git"
   },
-  "keywords": ["react", "modal", "dialog", "promise", "headless", "confirm", "alert", "prompt", "typescript"],
+  "homepage": "https://blueheartsworkshop.github.io/react-promise-modal/",
+  "bugs": {
+    "url": "https://github.com/BlueHeartsWorkShop/react-promise-modal/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["react", "modal", "dialog", "native-dialog", "promise", "async-modal", "headless", "confirm", "alert", "prompt", "unsaved-changes", "modal-stack", "useSyncExternalStore", "zero-dependency", "typescript", "a11y", "accessibility"],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./styles.css": "./dist/styles.css"
   },
@@ -21,7 +33,7 @@
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "sideEffects": ["**/*.css"],
-  "files": ["dist", "README.md", "README.ko.md", "LICENSE"],
+  "files": ["dist", "README.md", "README.ko.md", "CHANGELOG.md", "CHANGELOG.ko.md", "LICENSE"],
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
@@ -47,6 +59,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "demo:dev": "vite demo",
-    "demo:build": "vite build demo"
+    "demo:build": "vite build demo",
+    "build:demo": "vite build demo --base ./ --outDir ../dist-demo"
   }
 }
