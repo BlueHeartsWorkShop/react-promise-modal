@@ -165,7 +165,6 @@ pnpm build:demo
 
 [Contributing](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/CONTRIBUTING.md) · [Security policy](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/SECURITY.md)
 
-
 ## Engineering Note
 
 Read the full architecture deep dive and design trade-offs on the engineering blog:
