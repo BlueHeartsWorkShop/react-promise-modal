@@ -16,7 +16,7 @@ export function AppModalRoot() {
         <div className="panel">
           <h2 id={titleId}>{options.title ?? 'Notice'}</h2>
           {options.description != null && <div id={descriptionId}>{options.description}</div>}
-          <button type="button" autoFocus onClick={() => resolve()}>
+          <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>
             {options.confirmLabel ?? 'OK'}
           </button>
         </div>
@@ -26,11 +26,13 @@ export function AppModalRoot() {
 }
 ```
 
-`renderConfirm` resolves a `boolean`, `renderAlert` resolves `void`, and `renderPrompt` resolves `string | null`. A custom renderer is responsible for the following.
+`renderConfirm` resolves a `boolean`, `renderAlert` resolves `void`, and `renderPrompt` resolves `string | null`. These callbacks are invoked as plain render functions (just like `open`'s render callback) so inline arrow functions never remount on parent re-renders. Stateful hooks must live inside a returned component (`renderPrompt={(props) => <MyPrompt {...props} />}`), not directly inside a function passed as `renderPrompt={MyPrompt}`.
+
+A custom renderer is responsible for the following.
 
 - Put `titleId` on the title, or pass `ariaLabel` when opening.
 - Put `descriptionId` on the description when `options.description` is set.
-- Choose the `autoFocus` target, including the safe action when `options.destructive` is true.
+- Choose the initial focus target with `data-rpm-autofocus=""` (or a ref setting the native `autofocus` attribute), including the safe action when `options.destructive` is true. React’s `autoFocus` prop alone does not work reliably inside native `<dialog>` because React calls `.focus()` on mount before `showModal()` opens the dialog.
 - In a prompt, keep the input state and call `options.validate` yourself.
 
 See [Examples](./examples.md) for all three renderers.

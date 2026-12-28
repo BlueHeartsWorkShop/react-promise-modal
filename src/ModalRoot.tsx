@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ModalDialog } from './ModalDialog'
 import { defaultModalStore } from './store'
@@ -26,6 +26,7 @@ export interface ModalRootProps {
   renderAlert?: (props: BuiltInAlertRenderProps) => ReactNode
   renderPrompt?: (props: BuiltInPromptRenderProps) => ReactNode
   className?: string
+  suspenseFallback?: ReactNode
 }
 
 interface HeaderProps {
@@ -107,12 +108,21 @@ function DefaultPrompt({ options, resolve, titleId, descriptionId }: BuiltInProm
   const [value, setValue] = useState(options.defaultValue ?? '')
   const [error, setError] = useState<string>()
   const errorId = `${titleId}-error`
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const setInput = useCallback((element: HTMLInputElement | null) => {
+    inputRef.current = element
+    nativeAutofocus(element)
+  }, [])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const message = options.validate?.(value)
-    if (message) setError(message)
-    else resolve(value)
+    if (message) {
+      setError(message)
+      inputRef.current?.focus()
+    } else {
+      resolve(value)
+    }
   }
 
   return (
@@ -127,7 +137,7 @@ function DefaultPrompt({ options, resolve, titleId, descriptionId }: BuiltInProm
             value={value}
             placeholder={options.placeholder}
             autoFocus
-            ref={nativeAutofocus}
+            ref={setInput}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             onChange={(event) => {
@@ -150,12 +160,17 @@ function DefaultPrompt({ options, resolve, titleId, descriptionId }: BuiltInProm
   )
 }
 
+const defaultRenderConfirm = (props: BuiltInConfirmRenderProps) => <DefaultConfirm {...props} />
+const defaultRenderAlert = (props: BuiltInAlertRenderProps) => <DefaultAlert {...props} />
+const defaultRenderPrompt = (props: BuiltInPromptRenderProps) => <DefaultPrompt {...props} />
+
 export function ModalRoot({
   store: storeOverride,
-  renderConfirm: Confirm = DefaultConfirm,
-  renderAlert: Alert = DefaultAlert,
-  renderPrompt: Prompt = DefaultPrompt,
+  renderConfirm = defaultRenderConfirm,
+  renderAlert = defaultRenderAlert,
+  renderPrompt = defaultRenderPrompt,
   className,
+  suspenseFallback,
 }: ModalRootProps) {
   const contextStore = useContext(ModalStoreContext)
   const store = storeOverride ?? contextStore
@@ -169,16 +184,17 @@ export function ModalRoot({
       index={index}
       isTop={index === stack.length - 1}
       className={className}
+      suspenseFallback={suspenseFallback}
       render={(props) => {
         switch (entry.kind) {
           case 'custom':
             return entry.render(props)
           case 'confirm':
-            return <Confirm {...props} options={entry.options} />
+            return renderConfirm({ ...props, options: entry.options })
           case 'alert':
-            return <Alert {...props} options={entry.options} />
+            return renderAlert({ ...props, options: entry.options })
           case 'prompt':
-            return <Prompt {...props} options={entry.options} />
+            return renderPrompt({ ...props, options: entry.options })
         }
       }}
     />

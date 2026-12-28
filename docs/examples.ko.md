@@ -28,7 +28,7 @@ function ProfileForm({ titleId, onSave, onCancel }: {
       <h2 id={titleId}>프로필 수정</h2>
       <label>
         이름
-        <input required autoFocus value={profile.name}
+        <input required data-rpm-autofocus="" value={profile.name}
           onChange={(event) => setProfile({ ...profile, name: event.target.value })} />
       </label>
       <label>
@@ -120,7 +120,7 @@ function PromptPanel({ options, titleId, descriptionId, resolve }: BuiltInPrompt
       {options.description != null && <div id={descriptionId}>{options.description}</div>}
       <label>
         {options.inputLabel ?? '값'}
-        <input autoFocus type={options.inputType ?? 'text'} placeholder={options.placeholder}
+        <input data-rpm-autofocus="" type={options.inputType ?? 'text'} placeholder={options.placeholder}
           value={value} onChange={(event) => { setValue(event.target.value); setError(undefined) }} />
       </label>
       {error && <p role="alert">{error}</p>}
@@ -137,10 +137,10 @@ export function DesignSystemModalRoot() {
         <div>
           <h2 id={titleId}>{options.title ?? '확인'}</h2>
           {options.description != null && <div id={descriptionId}>{options.description}</div>}
-          <Button autoFocus={options.destructive} onClick={() => resolve(false)}>
+          <Button data-rpm-autofocus={options.destructive ? '' : undefined} onClick={() => resolve(false)}>
             {options.cancelLabel ?? '취소'}
           </Button>
-          <Button autoFocus={!options.destructive} onClick={() => resolve(true)}>
+          <Button data-rpm-autofocus={!options.destructive ? '' : undefined} onClick={() => resolve(true)}>
             {options.confirmLabel ?? '확인'}
           </Button>
         </div>
@@ -149,7 +149,7 @@ export function DesignSystemModalRoot() {
         <div>
           <h2 id={titleId}>{options.title ?? '알림'}</h2>
           {options.description != null && <div id={descriptionId}>{options.description}</div>}
-          <Button autoFocus onClick={() => resolve()}>{options.confirmLabel ?? '확인'}</Button>
+          <Button data-rpm-autofocus="" onClick={() => resolve()}>{options.confirmLabel ?? '확인'}</Button>
         </div>
       )}
       renderPrompt={(props) => <PromptPanel {...props} />}

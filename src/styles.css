@@ -2,7 +2,7 @@ dialog[data-rpm-dialog] {
   color-scheme: light dark;
   --rpm-surface: #fff;
   --rpm-text: #18202b;
-  --rpm-border: #cbd2dc;
+  --rpm-border: #8b95a5;
   --rpm-muted: #526071;
   --rpm-primary: #2555ad;
   --rpm-danger: #a32433;
@@ -22,7 +22,7 @@ dialog[data-rpm-dialog] {
   dialog[data-rpm-dialog] {
     --rpm-surface: #1d2430;
     --rpm-text: #f1f4f8;
-    --rpm-border: #4e5b6e;
+    --rpm-border: #64748b;
     --rpm-muted: #b3bfd0;
     --rpm-primary: #99bbff;
     --rpm-danger: #ff9ba4;
@@ -34,7 +34,7 @@ dialog[data-rpm-dialog] {
   dialog[data-rpm-dialog] {
     --rpm-surface: light-dark(#fff, #1d2430);
     --rpm-text: light-dark(#18202b, #f1f4f8);
-    --rpm-border: light-dark(#cbd2dc, #4e5b6e);
+    --rpm-border: light-dark(#8b95a5, #64748b);
     --rpm-muted: light-dark(#526071, #b3bfd0);
     --rpm-primary: light-dark(#2555ad, #99bbff);
     --rpm-danger: light-dark(#a32433, #ff9ba4);

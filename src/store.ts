@@ -1,12 +1,16 @@
 import { ModalDismissError } from './types'
 import type {
+  AlertOptions,
+  ConfirmOptions,
   ModalContent,
   ModalDismissReason,
   ModalEntry,
   ModalId,
   ModalOpenOptions,
   ModalPromise,
+  ModalRenderFn,
   ModalStore,
+  PromptOptions,
 } from './types'
 
 const EMPTY_STACK: readonly ModalEntry[] = Object.freeze([])
@@ -21,13 +25,22 @@ function normalizeOptions<T extends object>(options?: T | string): T | { descrip
   return typeof options === 'string' ? { description: options } : (options ?? {})
 }
 
+function pickDialogOptions({ closedBy, className, ariaLabel, dialogProps }: ConfirmOptions | AlertOptions | PromptOptions) {
+  return {
+    ...(closedBy !== undefined && { closedBy }),
+    ...(className !== undefined && { className }),
+    ...(ariaLabel !== undefined && { ariaLabel }),
+    ...(dialogProps !== undefined && { dialogProps }),
+  }
+}
+
 export function createModalStore(): ModalStore {
   let stack = EMPTY_STACK
   const listeners = new Set<() => void>()
   const pending = new Map<ModalId, (settlement: Settlement) => void>()
 
   function publish() {
-    for (const listener of listeners) listener()
+    for (const listener of Array.from(listeners)) listener()
   }
 
   function settle(id: ModalId, settlement: Settlement) {
@@ -102,18 +115,19 @@ export function createModalStore(): ModalStore {
     },
     getSnapshot: () => stack,
     getServerSnapshot: () => EMPTY_STACK,
-    open: (render, options = {}) => enqueue({ kind: 'custom', render }, options),
+    open: ((render: ModalRenderFn<unknown>, options: ModalOpenOptions<unknown> = {}) =>
+      enqueue({ kind: 'custom', render }, options)) as ModalStore['open'],
     confirm(input) {
       const options = normalizeOptions(input)
-      return enqueue<boolean>({ kind: 'confirm', options }, { ...options, dismissValue: false })
+      return enqueue<boolean>({ kind: 'confirm', options }, { ...pickDialogOptions(options), dismissValue: false })
     },
     alert(input) {
       const options = normalizeOptions(input)
-      return enqueue<void>({ kind: 'alert', options }, { ...options, dismissValue: undefined })
+      return enqueue<void>({ kind: 'alert', options }, { ...pickDialogOptions(options), dismissValue: undefined })
     },
     prompt(input) {
       const options = normalizeOptions(input)
-      return enqueue<string | null>({ kind: 'prompt', options }, { ...options, dismissValue: null })
+      return enqueue<string | null>({ kind: 'prompt', options }, { ...pickDialogOptions(options), dismissValue: null })
     },
     close: (id) => dismiss(id),
     closeTop() {

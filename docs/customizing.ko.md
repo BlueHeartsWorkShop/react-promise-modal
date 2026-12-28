@@ -16,7 +16,7 @@ export function AppModalRoot() {
         <div className="panel">
           <h2 id={titleId}>{options.title ?? '알림'}</h2>
           {options.description != null && <div id={descriptionId}>{options.description}</div>}
-          <button type="button" autoFocus onClick={() => resolve()}>
+          <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>
             {options.confirmLabel ?? '확인'}
           </button>
         </div>
@@ -26,18 +26,20 @@ export function AppModalRoot() {
 }
 ```
 
-`renderConfirm`은 `boolean`, `renderAlert`은 `void`, `renderPrompt`는 `string | null`로 resolve합니다. 커스텀 렌더러는 다음을 직접 책임집니다.
+`renderConfirm`은 `boolean`, `renderAlert`은 `void`, `renderPrompt`는 `string | null`로 resolve합니다. 이 콜백들은 (`open`의 렌더 콜백과 마찬가지로) 일반 렌더 함수로 호출되므로 인라인 화살표 함수가 부모 리렌더 때 리마운트되지 않습니다. 훅과 로컬 상태는 `renderPrompt={MyPrompt}`처럼 함수에 직접 넣지 말고, 반환하는 컴포넌트 안에 두세요(`renderPrompt={(props) => <MyPrompt {...props} />}`).
+
+커스텀 렌더러는 다음을 직접 책임집니다.
 
 - 제목에 `titleId`를 지정하거나, 열 때 `ariaLabel`을 전달합니다.
 - `options.description`이 있으면 설명에 `descriptionId`를 지정합니다.
-- `autoFocus` 대상을 정합니다. `options.destructive`가 true이면 안전한 동작을 선택하세요.
+- `data-rpm-autofocus=""`(또는 ref로 네이티브 `autofocus` 속성 설정)로 초기 포커스 대상을 정합니다. `options.destructive`가 true이면 안전한 동작을 선택하세요. React가 `showModal()`로 다이얼로그가 열리기 전 마운트 시점에 `.focus()`를 호출하기 때문에 React의 `autoFocus` prop만으로는 네이티브 `<dialog>` 안에서 안정적으로 동작하지 않습니다.
 - 입력 창에서는 입력 상태를 관리하고 `options.validate`를 직접 호출합니다.
 
 세 렌더러 전체 예제는 [예제](./examples.ko.md)를 참고하세요.
 
 ## 데이터 속성
 
-`data-rpm-dialog`, `data-rpm-top`, `data-rpm-kind`는 모든 다이얼로그에 있습니다. `data-rpm-title`, `data-rpm-button` 같은 콘텐츠 속성은 기본 렌더러에만 있습니다. 전체 목록은 [API 레퍼런스](./api.ko.md)를 참고하세요.
+`data-rpm-dialog`, `data-rpm-top`, `data-rpm-kind`는 모든 다이얼로그에 있습니다. `data-rpm-title`, `data-rpm-button` 같은 콘텐츠 속성은 기본 렌더러에만 있습니다. 전체 목록은 [API 레퍼런스](./api.ko.md#스타일링-속성)를 참고하세요.
 
 ```css
 dialog[data-rpm-dialog][data-rpm-top='false'] {

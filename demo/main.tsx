@@ -5,6 +5,8 @@ import type { ClosedBy } from '../src'
 import '../src/styles.css'
 import './demo.css'
 
+let nextStackId = 0
+
 function App() {
   const { open, confirm, alert, prompt, closeAll, count } = useModal()
   const [closedBy, setClosedBy] = useState<ClosedBy>('closerequest')
@@ -13,8 +15,9 @@ function App() {
   const { guard } = useUnsavedChangesPrompt(draft.length > 0)
 
   async function openStack() {
+    const descriptionId = `rpm-demo-stack-description-${++nextStackId}`
     try {
-      const value = await open<string>(({ titleId, descriptionId, index, isTop, resolve }) => (
+      const value = await open<string>(({ titleId, index, isTop, resolve }) => (
         <div data-rpm-content="">
           <header data-rpm-header="">
             <h1 id={titleId} data-rpm-title="">Custom dialog</h1>
@@ -33,7 +36,7 @@ function App() {
             </button>
           </div>
         </div>
-      ), { closedBy, rejectOnDismiss: true })
+      ), { ariaDescribedBy: descriptionId, closedBy, rejectOnDismiss: true })
       setResult(`Custom dialog resolved with "${value}".`)
     } catch (error) {
       if (!(error instanceof ModalDismissError)) throw error

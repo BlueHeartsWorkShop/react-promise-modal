@@ -24,9 +24,10 @@ All props are optional.
 | --- | --- | --- |
 | `store` | `ModalStore` | Context store. |
 | `className` | `string` | Omitted. Applied to each native dialog. |
-| `renderConfirm` | `(props: BuiltInConfirmRenderProps) => ReactNode` | Built-in confirm content. |
-| `renderAlert` | `(props: BuiltInAlertRenderProps) => ReactNode` | Built-in alert content. |
-| `renderPrompt` | `(props: BuiltInPromptRenderProps) => ReactNode` | Built-in prompt form. |
+| `renderConfirm` | `(props: BuiltInConfirmRenderProps) => ReactNode` | Built-in confirm content. Plain render callback (not a component type); if using hooks, return a component: `(props) => <MyConfirm {...props} />`. |
+| `renderAlert` | `(props: BuiltInAlertRenderProps) => ReactNode` | Built-in alert content. Plain render callback (not a component type); if using hooks, return a component: `(props) => <MyAlert {...props} />`. |
+| `renderPrompt` | `(props: BuiltInPromptRenderProps) => ReactNode` | Built-in prompt form. Plain render callback (not a component type); if using hooks, return a component: `(props) => <MyPrompt {...props} />`. |
+| `suspenseFallback` | `ReactNode` | `null`. Fallback rendered inside `<Suspense>` when modal content suspends. |
 
 ## `ModalStore`
 
@@ -35,7 +36,7 @@ All props are optional.
 | `subscribe(listener: () => void): () => void` | Registers a snapshot listener and returns an unsubscribe function. |
 | `getSnapshot(): readonly ModalEntry[]` | Current stack, oldest first. The array reference is stable between mutations. |
 | `getServerSnapshot(): readonly ModalEntry[]` | Stable empty stack for SSR and initial hydration. |
-| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T>` | Enqueues custom content. Options default to an empty object. |
+| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T \| undefined>` | Enqueues custom content. Options default to an empty object. Returns `ModalPromise<T>` when `dismissValue` or `rejectOnDismiss: true` is supplied, and `ModalPromise<T \| undefined>` otherwise. |
 | `confirm(options?: ConfirmOptions \| string): ModalPromise<boolean>` | Fulfills with `true` on confirmation, `false` on cancel or dismissal. |
 | `alert(options?: AlertOptions \| string): ModalPromise<void>` | Fulfills with `undefined` on acknowledgment or dismissal. |
 | `prompt(options?: PromptOptions \| string): ModalPromise<string \| null>` | Fulfills with the submitted string, or `null` on cancel or dismissal. |
@@ -66,7 +67,7 @@ Every field is optional.
 | `ariaLabelledBy` | `string` | Falls back to `dialogProps["aria-labelledby"]`, then the generated `titleId`. |
 | `ariaDescribedBy` | `string` | Falls back to `dialogProps["aria-describedby"]`, then the generated description ID for built-ins with a description. |
 | `className` | `string` | Omitted. Combined with the root and `dialogProps` classes. |
-| `dialogProps` | `Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" \| "children" \| "onClose" \| "onCancel">` | Omitted. Attributes for the native dialog. The library manages its own close and cancel handlers. |
+| `dialogProps` | `Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" \| "children" \| "onClose" \| "onCancel">` | Omitted. Attributes for the native dialog. The library manages its own close and cancel handlers. `alert` and destructive `confirm` default to `role="alertdialog"`, which can be overridden via `dialogProps.role`. |
 | `onDismiss` | `(reason: ModalDismissReason) => void` | Omitted. Called after the promise settles on dismissal. |
 
 Set the description on a custom modal with `ariaDescribedBy` and a matching element ID, or pass `dialogProps["aria-describedby"]`. You can set `ariaLabel` or attach the supplied `titleId` to a heading.
@@ -78,14 +79,14 @@ Set the description on a custom modal with `ariaDescribedBy` and a matching elem
 | `id` | `ModalId` | Active entry ID. |
 | `resolve` | `(value: T) => void` | Fulfills the promise and removes the entry. |
 | `reject` | `(reason?: unknown) => void` | Rejects the promise and removes the entry. |
-| `close` | `(value?: T) => void` | Alias for `resolve`. Omitting the value fulfills with `undefined`. |
+| `close` | `(value?: T) => void` | Calling `close()` with no arguments routes through `dismiss('close')` (honoring `dismissValue` and `rejectOnDismiss`); calling `close(value)` resolves with `value`. |
 | `dismiss` | `(reason?: ModalDismissReason) => void` | Applies the dismissal policy. The default reason is `"close"`. |
 | `isTop` | `boolean` | True for the last entry of this store. |
 | `index` | `number` | Zero-based stack position, oldest first. |
 | `titleId` | `string` | Generated ID for the accessible title. |
 | `descriptionId` | `string` | Generated ID for the description. Custom modals must reference it explicitly. |
 
-A render callback runs during React rendering. For hooks and local state, return a React component from the callback.
+A render callback runs during React rendering. For hooks and local state, return a React component from the callback. Render errors thrown inside a modal are caught by a per-dialog error boundary and reject that modal’s promise cleanly.
 
 ## Built-in options and render props
 
@@ -98,6 +99,7 @@ A render callback runs during React rendering. For hooks and local state, return
 | `confirmLabel` | `string` | Built-in action label shown below. |
 | `closedBy` | `ClosedBy` | `"closerequest"`. |
 | `className` | `string` | Omitted. Appended to the root class. |
+| `dialogProps` | `Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" \| "children" \| "onClose" \| "onCancel">` | Omitted. Attributes for the native dialog (e.g. overriding `role`, `className`, or event handlers). The library manages its own close and cancel handlers. |
 | `ariaLabel` | `string` | Omitted. The title supplies the accessible name. |
 
 | Options | Default title | Confirm label | Additional options |
@@ -111,8 +113,8 @@ A render callback runs during React rendering. For hooks and local state, return
 | `defaultValue` | `string` | `""` on initial render. |
 | `placeholder` | `string` | Omitted. |
 | `inputLabel` | `string` | `"Value"`. |
-| `inputType` | `HTMLInputTypeAttribute` | `"text"`. |
-| `validate` | `(value: string) => string \| null \| undefined` | Omitted. A nonempty message keeps the dialog open and is announced as an error. Empty string, `null`, and `undefined` permit submission. |
+| `inputType` | `'text' \| 'email' \| 'password' \| 'search' \| 'tel' \| 'url' \| 'number'` | `"text"`. |
+| `validate` | `(value: string) => string \| null \| undefined` | Omitted. A nonempty message keeps the dialog open, returns focus to the input field, and is announced as an error. Empty string, `null`, and `undefined` permit submission. |
 
 | Type | Shape |
 | --- | --- |
@@ -144,7 +146,7 @@ function useUnsavedChangesPrompt(when: boolean, options?: UnsavedChangesPromptOp
 }
 ```
 
-Uses the context store. `isBlocked` equals `when`. `confirmLeave()` resolves immediately to `true` when clean and otherwise awaits a confirmation. `guard` runs the action only when allowed and resolves to `undefined` if declined. Action failures propagate to the caller.
+Uses the context store. `isBlocked` equals `when`. `confirmLeave()` resolves immediately to `true` when clean and otherwise awaits a confirmation. Calling `confirmLeave()` or `guard()` while a prompt from the same hook instance is already open shares the in-flight prompt result instead of stacking duplicate modals. If `when` flips from `true` to `false` while a prompt is open, the active prompt is dismissed automatically. Unmounting the hook dismisses any active prompt with reason `"unmount"` and resolves it to `false` (so `guard` does not run the action). `guard` runs the action only when allowed and resolves to `undefined` if declined. Action failures propagate to the caller.
 
 ### `UnsavedChangesPromptOptions`
 
@@ -179,7 +181,7 @@ The optional stylesheet defines these properties on `dialog[data-rpm-dialog]`.
 | --- | --- | --- | --- |
 | `--rpm-surface` | `#fff` | `#1d2430` | Dialog and control background |
 | `--rpm-text` | `#18202b` | `#f1f4f8` | Foreground text |
-| `--rpm-border` | `#cbd2dc` | `#4e5b6e` | Dialog and control borders |
+| `--rpm-border` | `#8b95a5` | `#64748b` | Dialog and control borders |
 | `--rpm-muted` | `#526071` | `#b3bfd0` | Description text |
 | `--rpm-primary` | `#2555ad` | `#99bbff` | Primary action fill and border |
 | `--rpm-danger` | `#a32433` | `#ff9ba4` | Destructive actions and input errors |

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -193,6 +193,39 @@ describe('built-in dialogs', () => {
     await expect(result).resolves.toBe('abc')
   })
 
+  it('returns focus to the input when submit fails validation', async () => {
+    const user = userEvent.setup()
+    render(<ModalRoot />)
+    const result = begin(() => modal.prompt({ validate: () => 'Invalid.' }))
+    const input = screen.getByRole('textbox')
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(input).toHaveFocus()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription('Invalid.')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await expect(result).resolves.toBeNull()
+  })
+
+  it('keeps UI-only options out of dialogOptions', async () => {
+    const store = createModalStore()
+    const ui = { title: 'T', description: 'D', confirmLabel: 'Yes' }
+    const shared = { closedBy: 'none' as const, className: 'c', ariaLabel: 'L' }
+    const results = [
+      store.confirm({ ...ui, ...shared, cancelLabel: 'No', destructive: true }),
+      store.alert({ ...ui, ...shared }),
+      store.prompt({ ...ui, ...shared, defaultValue: 'v', validate: () => null }),
+      store.alert(),
+    ]
+    expect(store.getSnapshot().map((entry) => entry.dialogOptions)).toStrictEqual([
+      { ...shared, dismissValue: false },
+      { ...shared, dismissValue: undefined },
+      { ...shared, dismissValue: null },
+      { dismissValue: undefined },
+    ])
+    store.closeAll()
+    await Promise.all(results)
+  })
+
   it('resolves a canceled prompt to null', async () => {
     const user = userEvent.setup()
     render(<ModalRoot />)
@@ -281,7 +314,7 @@ describe('stack and stores', () => {
     expect(result.current.scoped).toMatchObject({ count: 1, isOpen: true })
     expect(result.current.scoped.stack).toBe(store.getSnapshot())
     expect(result.current.overridden).toMatchObject({ count: 0, isOpen: false })
-    expect(screen.getByRole('dialog', { name: 'Provider' })).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog', { name: 'Provider' })).toBeInTheDocument()
 
     const isolated = begin(() => result.current.overridden.confirm({ title: 'Override' }))
     expect(result.current.overridden.count).toBe(1)
@@ -359,7 +392,7 @@ describe('native dismissal', () => {
       pointer(dialog, 10, 10)
       expect(dialog).toHaveAttribute('open')
 
-      act(() => dialog.close())
+      requestClose(dialog)
       await expect(result).resolves.toBeUndefined()
       expect(onDismiss.mock.calls).toEqual([['backdrop']])
     } finally {
@@ -393,7 +426,100 @@ describe('native dismissal', () => {
     await expect(result).resolves.toBe(false)
   })
 
-  it('treats a native close without cancel as backdrop and clears returnValue', async () => {
+  async function withNativeClosedBy(run: () => Promise<void>) {
+    const prototype = HTMLDialogElement.prototype
+    const original = Object.getOwnPropertyDescriptor(prototype, 'closedBy')
+    Object.defineProperty(prototype, 'closedBy', { configurable: true, value: 'any' })
+    try {
+      await run()
+    } finally {
+      if (original) Object.defineProperty(prototype, 'closedBy', original)
+      else Reflect.deleteProperty(prototype, 'closedBy')
+    }
+  }
+
+  function openAny() {
+    const onDismiss = vi.fn()
+    const result = begin(() => modal.open<void>(() => null, { ariaLabel: 'Reasons', closedBy: 'any', onDismiss }))
+    const dialog = getDialog()
+    withBounds(dialog)
+    return { onDismiss, result, dialog }
+  }
+
+  const outside = { clientX: 10, clientY: 40, pointerId: 1, button: 0 }
+
+  it.each([
+    ['cancel after pointerup', 'backdrop', (dialog: HTMLDialogElement) => {
+      pointer(dialog, 10, 10)
+      requestClose(dialog)
+    }],
+    ['cancel before pointerup', 'backdrop', (dialog: HTMLDialogElement) => {
+      fireEvent.pointerDown(dialog, outside)
+      requestClose(dialog)
+    }],
+    ['cancel without an outside pointer', 'escape', (dialog: HTMLDialogElement) => {
+      requestClose(dialog)
+    }],
+    ['imperative close', 'close', (dialog: HTMLDialogElement) => {
+      act(() => dialog.close())
+    }],
+  ] as const)('reports native %s as %s', async (_name, reason, dismissNatively) => {
+    await withNativeClosedBy(async () => {
+      render(<ModalRoot />)
+      const { onDismiss, result, dialog } = openAny()
+      dismissNatively(dialog)
+      await result
+      expect(onDismiss.mock.calls).toEqual([[reason]])
+    })
+  })
+
+  it('forgets a backdrop click that the browser did not act on', async () => {
+    await withNativeClosedBy(async () => {
+      render(<ModalRoot />)
+      const { onDismiss, result, dialog } = openAny()
+      pointer(dialog, 10, 10)
+      await act(() => new Promise<void>((done) => setTimeout(done)))
+      requestClose(dialog)
+      await result
+      expect(onDismiss.mock.calls).toEqual([['escape']])
+    })
+  })
+
+  it('reports a form method="dialog" submission as close', async () => {
+    const user = userEvent.setup()
+    render(<ModalRoot />)
+    const onDismiss = vi.fn()
+    const result = begin(() => modal.open<void>(() => (
+      // jsdom does not implement dialog submission; emulate the browser's close without cancel.
+      <form
+        method="dialog"
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.currentTarget.closest('dialog')?.close()
+        }}
+      >
+        <button>Done</button>
+      </form>
+    ), { ariaLabel: 'Form close', onDismiss }))
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await result
+    expect(onDismiss.mock.calls).toEqual([['close']])
+  })
+
+  it('clears stale backdrop state on a right click without dismissing', async () => {
+    render(<ModalRoot />)
+    const { onDismiss, result, dialog } = openAny()
+    fireEvent.pointerDown(dialog, outside)
+    fireEvent.pointerDown(dialog, { ...outside, button: 2 })
+    fireEvent.pointerUp(dialog, { ...outside, button: 2 })
+    expect(dialog).toHaveAttribute('open')
+    expect(onDismiss).not.toHaveBeenCalled()
+    requestClose(dialog)
+    await result
+    expect(onDismiss.mock.calls).toEqual([['escape']])
+  })
+
+  it('treats a native close without cancel as close and clears returnValue', async () => {
     render(<ModalRoot />)
     const onDismiss = vi.fn()
     const result = begin(() => modal.open<void>(() => null, { ariaLabel: 'Native close', closedBy: 'any', onDismiss }))
@@ -401,6 +527,548 @@ describe('native dismissal', () => {
     act(() => dialog.close('ignored'))
     await expect(result).resolves.toBeUndefined()
     expect(dialog.returnValue).toBe('')
-    expect(onDismiss.mock.calls).toEqual([['backdrop']])
+    expect(onDismiss.mock.calls).toEqual([['close']])
+  })
+})
+
+describe('round 2 regressions', () => {
+  it('focuses [data-rpm-autofocus] on custom dialog open', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.open<void>(({ resolve }) => (
+      <div>
+        <button type="button">First</button>
+        <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>Target</button>
+      </div>
+    ), { ariaLabel: 'Custom autofocus' }))
+    expect(screen.getByRole('button', { name: 'Target' })).toHaveFocus()
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('does not dismiss on cleanup when dialog stays connected (Suspense/Activity hide)', async () => {
+    const store = createModalStore()
+    const onDismiss = vi.fn()
+    const result = store.open<string>(() => null, {
+      ariaLabel: 'Connected hide',
+      dismissValue: 'hidden',
+      onDismiss,
+    })
+    const app = render(<ModalRoot store={store} />)
+    const dialog = screen.getByRole('dialog', { name: 'Connected hide' })
+    const isConnectedSpy = vi.spyOn(dialog, 'isConnected', 'get').mockReturnValue(true)
+    app.unmount()
+    await Promise.resolve()
+    expect(store.getSnapshot()).toHaveLength(1)
+    expect(onDismiss).not.toHaveBeenCalled()
+    isConnectedSpy.mockRestore()
+    store.closeAll()
+    await expect(result).resolves.toBe('hidden')
+  })
+
+  it('does not remount inline renderPrompt when parent re-renders', async () => {
+    const user = userEvent.setup()
+    function MyPrompt({ resolve }: { resolve: (value: string | null) => void }) {
+      const [text, setText] = useState('')
+      return (
+        <div>
+          <input aria-label="Inline input" value={text} onChange={(event) => setText(event.currentTarget.value)} />
+          <button type="button" onClick={() => resolve(text)}>Submit</button>
+        </div>
+      )
+    }
+    function Host() {
+      const [tick, setTick] = useState(0)
+      return (
+        <>
+          <button type="button" onClick={() => setTick((n) => n + 1)}>Rerender {tick}</button>
+          <ModalRoot renderPrompt={(props) => <MyPrompt {...props} />} />
+        </>
+      )
+    }
+
+    render(<Host />)
+    const result = begin(() => modal.prompt({ title: 'Inline prompt' }))
+    const input = screen.getByRole('textbox', { name: 'Inline input' })
+    await user.type(input, 'hello')
+    await user.click(screen.getByRole('button', { name: 'Rerender 0' }))
+    expect(screen.getByRole('button', { name: 'Rerender 1' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Inline input' })).toHaveValue('hello')
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+    await expect(result).resolves.toBe('hello')
+  })
+
+  it('catches render errors in ErrorBoundary, rejects the promise, and removes the entry', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const store = createModalStore()
+      const boom = new Error('render boom')
+      render(<ModalRoot store={store} />)
+      const result = begin(() => store.open<string>(() => { throw boom }, { ariaLabel: 'Broken' }))
+      await expect(result).rejects.toBe(boom)
+      expect(store.getSnapshot()).toHaveLength(0)
+    } finally {
+      consoleError.mockRestore()
+    }
+  })
+
+  it('restores focus to the trigger button after closeAll() on stacked modals', async () => {
+    render(
+      <>
+        <button type="button">Open modal</button>
+        <ModalRoot />
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Open modal' })
+    trigger.focus()
+    expect(trigger).toHaveFocus()
+
+    const first = begin(() => modal.open<void>(() => <button type="button">First action</button>, { ariaLabel: 'First modal' }))
+    const second = begin(() => modal.open<void>(() => <button type="button">Second action</button>, { ariaLabel: 'Second modal' }))
+    act(() => modal.closeAll())
+    await act(async () => {
+      await Promise.all([first, second])
+      await Promise.resolve()
+    })
+    expect(trigger).toHaveFocus()
+  })
+
+  it('ignores backdrop clicks originating on a positioned child outside dialog bounds', async () => {
+    render(<ModalRoot />)
+    const onDismiss = vi.fn()
+    const result = begin(() => modal.open<string>(() => (
+      <button type="button">Overflow child</button>
+    ), { ariaLabel: 'Overflow guard', closedBy: 'any', dismissValue: 'dismissed', onDismiss }))
+    const dialog = getDialog()
+    const child = screen.getByRole('button', { name: 'Overflow child' })
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 20, 100, 100))
+
+    fireEvent.pointerDown(child, { clientX: 5, clientY: 5, pointerId: 1, button: 0 })
+    fireEvent.pointerUp(child, { clientX: 5, clientY: 5, pointerId: 1, button: 0 })
+    expect(dialog).toHaveAttribute('open')
+    expect(onDismiss).not.toHaveBeenCalled()
+
+    act(() => result.close())
+    await expect(result).resolves.toBe('dismissed')
+  })
+
+  it('prevents Escape keydown when closedBy is none', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.confirm({ closedBy: 'none' }))
+    const dialog = getDialog()
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    act(() => { dialog.dispatchEvent(event) })
+    expect(event.defaultPrevented).toBe(true)
+    act(() => result.close())
+    await expect(result).resolves.toBe(false)
+  })
+
+  it('defaults role to alertdialog for alert and destructive confirm, allowing override', async () => {
+    render(<ModalRoot />)
+    const alertPromise = begin(() => modal.alert({ title: 'Alert title' }))
+    expect(screen.getByRole('alertdialog', { name: 'Alert title' })).toHaveAttribute('role', 'alertdialog')
+    act(() => alertPromise.close())
+    await alertPromise
+
+    const destructivePromise = begin(() => modal.confirm({ title: 'Delete item', destructive: true }))
+    expect(screen.getByRole('alertdialog', { name: 'Delete item' })).toHaveAttribute('role', 'alertdialog')
+    act(() => destructivePromise.close())
+    await destructivePromise
+
+    const confirmPromise = begin(() => modal.confirm({ title: 'Save item' }))
+    const confirmDialog = screen.getByRole('dialog', { name: 'Save item' })
+    expect(confirmDialog).not.toHaveAttribute('role')
+    act(() => confirmPromise.close())
+    await confirmPromise
+
+    const overridePromise = begin(() => modal.open<void>(() => null, {
+      ariaLabel: 'Custom role',
+      dialogProps: { role: 'dialog' },
+    }))
+    expect(screen.getByRole('dialog', { name: 'Custom role' })).toHaveAttribute('role', 'dialog')
+    act(() => overridePromise.close())
+    await overridePromise
+  })
+})
+
+describe('round 3 regressions', () => {
+  it('allows overriding default role via dialogProps on built-in alert and destructive confirm', async () => {
+    render(<ModalRoot />)
+    const alertPromise = begin(() => modal.alert({
+      title: 'Notice',
+      dialogProps: { role: 'dialog' },
+    }))
+    expect(screen.getByRole('dialog', { name: 'Notice' })).toHaveAttribute('role', 'dialog')
+    act(() => alertPromise.close())
+    await alertPromise
+
+    const confirmPromise = begin(() => modal.confirm({
+      title: 'Delete',
+      destructive: true,
+      dialogProps: { role: 'dialog' },
+    }))
+    expect(screen.getByRole('dialog', { name: 'Delete' })).toHaveAttribute('role', 'dialog')
+    act(() => confirmPromise.close())
+    await confirmPromise
+  })
+
+  it('skips [data-rpm-autofocus] inside a disabled fieldset and focuses the next enabled candidate', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.open<void>(({ resolve }) => (
+      <div>
+        <fieldset disabled>
+          <button type="button" data-rpm-autofocus="">Disabled candidate</button>
+        </fieldset>
+        <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>Enabled candidate</button>
+      </div>
+    ), { ariaLabel: 'Fieldset autofocus' }))
+    expect(screen.getByRole('button', { name: 'Enabled candidate' })).toHaveFocus()
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('routes zero-arg close() to dismiss, honoring dismissValue and rejectOnDismiss', async () => {
+    const user = userEvent.setup()
+    render(<ModalRoot />)
+    const withDismissValue = begin(() => modal.open<string>(({ close }) => (
+      <button type="button" onClick={() => close()}>Close</button>
+    ), { ariaLabel: 'Zero-arg dismissValue', dismissValue: 'fallback' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await expect(withDismissValue).resolves.toBe('fallback')
+
+    const withReject = begin(() => modal.open<string>(({ close }) => (
+      <button type="button" onClick={() => close()}>Close</button>
+    ), { id: 'zero-arg-reject', ariaLabel: 'Zero-arg reject', rejectOnDismiss: true }))
+    const rejection = withReject.catch((error: unknown) => error)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    const error = await rejection
+    expect(error).toBeInstanceOf(ModalDismissError)
+    expect(error).toMatchObject({ reason: 'close', modalId: 'zero-arg-reject' })
+  })
+
+  it('does not prevent Escape keydown during IME composition when closedBy is none', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.confirm({ closedBy: 'none' }))
+    const dialog = getDialog()
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'isComposing', { value: true })
+    act(() => { dialog.dispatchEvent(event) })
+    expect(event.defaultPrevented).toBe(false)
+    act(() => result.close())
+    await expect(result).resolves.toBe(false)
+  })
+})
+
+describe('round 4 regressions', () => {
+  it('records backdrop reason on native closedBy even when onPointerDown calls preventDefault', async () => {
+    const prototype = HTMLDialogElement.prototype
+    const original = Object.getOwnPropertyDescriptor(prototype, 'closedBy')
+    Object.defineProperty(prototype, 'closedBy', { configurable: true, value: 'any' })
+    try {
+      render(<ModalRoot />)
+      const onDismiss = vi.fn()
+      const result = begin(() => modal.open<void>(() => null, {
+        ariaLabel: 'Native preventDefault backdrop',
+        closedBy: 'any',
+        onDismiss,
+        dialogProps: {
+          onPointerDown: (event) => { event.preventDefault() },
+          onPointerUp: (event) => { event.preventDefault() },
+        },
+      }))
+      const dialog = getDialog()
+      vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 20, 100, 100))
+      fireEvent.pointerDown(dialog, { clientX: 10, clientY: 40, pointerId: 1, button: 0 })
+      fireEvent.pointerUp(dialog, { clientX: 10, clientY: 40, pointerId: 1, button: 0 })
+      requestClose(dialog)
+      await expect(result).resolves.toBeUndefined()
+      expect(onDismiss.mock.calls).toEqual([['backdrop']])
+    } finally {
+      if (original) Object.defineProperty(prototype, 'closedBy', original)
+      else Reflect.deleteProperty(prototype, 'closedBy')
+    }
+  })
+
+  it('focuses [data-rpm-autofocus] after Suspense async content resolves', async () => {
+    let resolveContent!: () => void
+    let ready = false
+    const pending = new Promise<void>((resolve) => {
+      resolveContent = () => {
+        ready = true
+        resolve()
+      }
+    })
+    function AsyncContent({ onDone }: { onDone: () => void }) {
+      if (!ready) throw pending
+      return (
+        <button type="button" data-rpm-autofocus="" onClick={onDone}>
+          Loaded button
+        </button>
+      )
+    }
+
+    render(<ModalRoot suspenseFallback={<p>Loading...</p>} />)
+    const result = begin(() => modal.open<void>(({ resolve }) => (
+      <AsyncContent onDone={() => resolve()} />
+    ), { ariaLabel: 'Async autofocus' }))
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+
+    await act(async () => {
+      resolveContent()
+      await pending
+    })
+    expect(await screen.findByRole('button', { name: 'Loaded button' })).toHaveFocus()
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('falls through unfocusable [data-rpm-autofocus] candidates to the next focusable one', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.open<void>(({ resolve }) => (
+      <div>
+        <div data-rpm-autofocus="">Not focusable</div>
+        <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>Focusable button</button>
+      </div>
+    ), { ariaLabel: 'Fallback autofocus' }))
+    expect(screen.getByRole('button', { name: 'Focusable button' })).toHaveFocus()
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('does not steal focus on re-render when an initially disabled [data-rpm-autofocus] button becomes enabled', async () => {
+    function DynamicAutofocus({ onResolve }: { onResolve: () => void }) {
+      const [enabled, setEnabled] = useState(false)
+      return (
+        <div>
+          <input aria-label="Text input" />
+          <button type="button" data-rpm-autofocus="" disabled={!enabled} onClick={onResolve}>
+            Confirm action
+          </button>
+          <button type="button" onClick={() => setEnabled(true)}>
+            Enable button
+          </button>
+        </div>
+      )
+    }
+
+    function Host() {
+      const [tick, setTick] = useState(0)
+      return (
+        <>
+          <button type="button" onClick={() => setTick((n) => n + 1)}>
+            Rerender parent {tick}
+          </button>
+          <ModalRoot />
+        </>
+      )
+    }
+
+    render(<Host />)
+    const result = begin(() => modal.open<void>(({ resolve }) => (
+      <DynamicAutofocus onResolve={() => resolve()} />
+    ), { ariaLabel: 'Stable autofocus' }))
+
+    const input = screen.getByRole('textbox', { name: 'Text input' })
+    const target = screen.getByRole('button', { name: 'Confirm action' })
+    expect(target).toBeDisabled()
+
+    act(() => {
+      input.focus()
+    })
+    expect(input).toHaveFocus()
+
+    // Enable the button and trigger a parent re-render that re-renders ModalDialog
+    fireEvent.click(screen.getByRole('button', { name: 'Enable button' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rerender parent 0' }))
+    expect(target).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Rerender parent 1' })).toBeInTheDocument()
+    expect(input).toHaveFocus()
+
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('does not dismiss modal 1 when pointerUp fires after modal 2 opens on top', async () => {
+    render(<ModalRoot />)
+    const onDismiss1 = vi.fn()
+    const first = begin(() => modal.open<string>(() => null, {
+      ariaLabel: 'First modal',
+      closedBy: 'any',
+      dismissValue: 'first-dismissed',
+      onDismiss: onDismiss1,
+    }))
+    const dialog1 = screen.getByRole('dialog', { name: 'First modal' })
+    vi.spyOn(dialog1, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 20, 100, 100))
+
+    fireEvent.pointerDown(dialog1, { clientX: 10, clientY: 40, pointerId: 1, button: 0 })
+
+    const second = begin(() => modal.open<void>(() => null, {
+      ariaLabel: 'Second modal',
+      closedBy: 'any',
+    }))
+    expect(dialog1).toHaveAttribute('data-rpm-top', 'false')
+
+    fireEvent.pointerUp(dialog1, { clientX: 10, clientY: 40, pointerId: 1, button: 0 })
+    expect(dialog1).toHaveAttribute('open')
+    expect(onDismiss1).not.toHaveBeenCalled()
+
+    act(() => modal.closeAll())
+    await expect(first).resolves.toBe('first-dismissed')
+    await expect(second).resolves.toBeUndefined()
+  })
+
+  it('restores focus to original trigger button when stacked modals close out of order', async () => {
+    render(
+      <>
+        <button type="button">Open stacked</button>
+        <ModalRoot />
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Open stacked' })
+    trigger.focus()
+    expect(trigger).toHaveFocus()
+
+    const first = begin(() => modal.open<void>(() => (
+      <button type="button">First inside</button>
+    ), { ariaLabel: 'Stack 1' }))
+    const second = begin(() => modal.open<void>(() => (
+      <button type="button">Second inside</button>
+    ), { ariaLabel: 'Stack 2' }))
+
+    // Close modal 1 first while modal 2 is still open
+    act(() => first.close())
+    await act(async () => {
+      await first
+      await Promise.resolve()
+    })
+
+    // Now close modal 2; focus should fall back to the original trigger button
+    act(() => second.close())
+    await act(async () => {
+      await second
+      await Promise.resolve()
+    })
+    expect(trigger).toHaveFocus()
+  })
+})
+
+describe('round 5 regressions', () => {
+  it('clears outsidePointer when a higher modal opens so Escape on modal 1 is not misclassified as backdrop', async () => {
+    render(<ModalRoot />)
+    const onDismiss1 = vi.fn()
+    const first = begin(() => modal.open<void>(() => null, {
+      ariaLabel: 'First modal',
+      closedBy: 'any',
+      onDismiss: onDismiss1,
+    }))
+    const dialog1 = screen.getByRole('dialog', { name: 'First modal' })
+    if (!(dialog1 instanceof HTMLDialogElement)) throw new Error('Expected a native dialog.')
+    vi.spyOn(dialog1, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 20, 100, 100))
+
+    fireEvent.pointerDown(dialog1, { clientX: 10, clientY: 40, pointerId: 1, button: 0 })
+
+    const second = begin(() => modal.open<void>(() => null, {
+      ariaLabel: 'Second modal',
+      closedBy: 'any',
+    }))
+    expect(dialog1).toHaveAttribute('data-rpm-top', 'false')
+
+    act(() => second.close())
+    await second
+    expect(dialog1).toHaveAttribute('data-rpm-top', 'true')
+
+    requestClose(dialog1)
+    await first
+    expect(onDismiss1.mock.calls).toEqual([['escape']])
+  })
+
+  it('re-runs [data-rpm-autofocus] after StrictMode closes and reopens the dialog', async () => {
+    const store = createModalStore()
+    const closeSpy = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      if (document.activeElement instanceof HTMLElement && this.contains(document.activeElement)) {
+        document.activeElement.blur()
+      }
+    })
+    try {
+      const result = store.open<void>(() => (
+        <div>
+          <button type="button">First</button>
+          <button type="button" data-rpm-autofocus="">Target</button>
+        </div>
+      ), { ariaLabel: 'StrictMode autofocus' })
+
+      const app = render(<StrictMode><ModalRoot store={store} /></StrictMode>)
+      expect(screen.getByRole('button', { name: 'Target' })).toHaveFocus()
+
+      app.unmount()
+      await expect(result).resolves.toBeUndefined()
+    } finally {
+      closeSpy.mockRestore()
+    }
+  })
+
+  it('moves focus into still-open modal 1 when modals 2 and 3 close out of order, then restores trigger on modal 1 close', async () => {
+    render(
+      <>
+        <button type="button">Open 3-level stack</button>
+        <ModalRoot />
+      </>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Open 3-level stack' })
+    trigger.focus()
+    expect(trigger).toHaveFocus()
+
+    const first = begin(() => modal.open<void>(() => (
+      <button type="button" data-rpm-autofocus="">Modal 1 button</button>
+    ), { ariaLabel: 'Modal 1' }))
+    const dialog1 = screen.getByRole('dialog', { name: 'Modal 1' })
+    const modal1Button = screen.getByRole('button', { name: 'Modal 1 button' })
+
+    const second = begin(() => modal.open<void>(() => (
+      <button type="button" data-rpm-autofocus="">Modal 2 button</button>
+    ), { ariaLabel: 'Modal 2' }))
+    const third = begin(() => modal.open<void>(() => (
+      <button type="button" data-rpm-autofocus="">Modal 3 button</button>
+    ), { ariaLabel: 'Modal 3' }))
+
+    // Close modal 2 first (while 1 and 3 are open)
+    act(() => second.close())
+    await act(async () => {
+      await second
+      await Promise.resolve()
+    })
+
+    // Now close modal 3; focus must move into still-open modal 1 (not trigger behind it)
+    act(() => third.close())
+    await act(async () => {
+      await third
+      await Promise.resolve()
+    })
+    expect(dialog1.contains(document.activeElement)).toBe(true)
+    expect(modal1Button).toHaveFocus()
+    expect(trigger).not.toHaveFocus()
+
+    // Finally close modal 1; focus should return to the original trigger button
+    act(() => first.close())
+    await act(async () => {
+      await first
+      await Promise.resolve()
+    })
+    expect(trigger).toHaveFocus()
+  })
+
+  it('focuses [data-rpm-autofocus] inside a <legend> of a disabled <fieldset>', async () => {
+    render(<ModalRoot />)
+    const result = begin(() => modal.open<void>(() => (
+      <fieldset disabled>
+        <legend>
+          <button type="button" data-rpm-autofocus="">Legend</button>
+        </legend>
+        <button type="button">Disabled sibling</button>
+      </fieldset>
+    ), { ariaLabel: 'Legend autofocus' }))
+    expect(screen.getByRole('button', { name: 'Legend' })).toHaveFocus()
+    act(() => result.close())
+    await expect(result).resolves.toBeUndefined()
   })
 })

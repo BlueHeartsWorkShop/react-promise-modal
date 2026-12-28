@@ -24,9 +24,10 @@
 | --- | --- | --- |
 | `store` | `ModalStore` | 컨텍스트 스토어. |
 | `className` | `string` | 생략. 각 네이티브 다이얼로그에 적용합니다. |
-| `renderConfirm` | `(props: BuiltInConfirmRenderProps) => ReactNode` | 기본 확인 콘텐츠. |
-| `renderAlert` | `(props: BuiltInAlertRenderProps) => ReactNode` | 기본 알림 콘텐츠. |
-| `renderPrompt` | `(props: BuiltInPromptRenderProps) => ReactNode` | 기본 입력 폼. |
+| `renderConfirm` | `(props: BuiltInConfirmRenderProps) => ReactNode` | 기본 확인 콘텐츠. 컴포넌트 타입이 아닌 일반 렌더 콜백이므로 훅을 쓰려면 `(props) => <MyConfirm {...props} />`처럼 컴포넌트를 반환하세요. |
+| `renderAlert` | `(props: BuiltInAlertRenderProps) => ReactNode` | 기본 알림 콘텐츠. 컴포넌트 타입이 아닌 일반 렌더 콜백이므로 훅을 쓰려면 `(props) => <MyAlert {...props} />`처럼 컴포넌트를 반환하세요. |
+| `renderPrompt` | `(props: BuiltInPromptRenderProps) => ReactNode` | 기본 입력 폼. 컴포넌트 타입이 아닌 일반 렌더 콜백이므로 훅을 쓰려면 `(props) => <MyPrompt {...props} />`처럼 컴포넌트를 반환하세요. |
+| `suspenseFallback` | `ReactNode` | `null`. 모달 콘텐츠가 `<Suspense>` 안에서 suspend될 때 표시할 폴백입니다. |
 
 ## `ModalStore`
 
@@ -35,7 +36,7 @@
 | `subscribe(listener: () => void): () => void` | 스냅샷 리스너를 등록하고 해제 함수를 반환합니다. |
 | `getSnapshot(): readonly ModalEntry[]` | 현재 스택을 오래된 항목부터 반환합니다. 변경 전까지 배열 참조는 동일합니다. |
 | `getServerSnapshot(): readonly ModalEntry[]` | SSR과 초기 hydration에 사용하는 동일한 빈 스택입니다. |
-| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T>` | 커스텀 콘텐츠를 추가합니다. 옵션 기본값은 빈 객체입니다. |
+| `open<T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>): ModalPromise<T \| undefined>` | 커스텀 콘텐츠를 추가합니다. 옵션 기본값은 빈 객체입니다. `dismissValue` 또는 `rejectOnDismiss: true`를 지정하면 `ModalPromise<T>`를, 그렇지 않으면 `ModalPromise<T \| undefined>`를 반환합니다. |
 | `confirm(options?: ConfirmOptions \| string): ModalPromise<boolean>` | 확인 시 `true`, 취소나 닫기 시 `false`로 이행합니다. |
 | `alert(options?: AlertOptions \| string): ModalPromise<void>` | 확인하거나 닫으면 `undefined`로 이행합니다. |
 | `prompt(options?: PromptOptions \| string): ModalPromise<string \| null>` | 제출한 문자열로 이행합니다. 취소하거나 닫으면 `null`입니다. |
@@ -66,7 +67,7 @@
 | `ariaLabelledBy` | `string` | `dialogProps["aria-labelledby"]`, 생성된 `titleId` 순으로 대체합니다. |
 | `ariaDescribedBy` | `string` | `dialogProps["aria-describedby"]`, 설명이 있는 기본 렌더러의 설명 ID 순으로 대체합니다. |
 | `className` | `string` | 생략. 루트 및 `dialogProps` 클래스와 합칩니다. |
-| `dialogProps` | `Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" \| "children" \| "onClose" \| "onCancel">` | 생략. 네이티브 다이얼로그의 속성입니다. 라이브러리가 close와 cancel 핸들러를 관리합니다. |
+| `dialogProps` | `Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" \| "children" \| "onClose" \| "onCancel">` | 생략. 네이티브 다이얼로그의 속성입니다. 라이브러리가 close와 cancel 핸들러를 관리합니다. `alert`와 파괴적 `confirm`은 기본으로 `role="alertdialog"`를 사용하며 `dialogProps.role`로 재정의할 수 있습니다. |
 | `onDismiss` | `(reason: ModalDismissReason) => void` | 생략. 닫기로 Promise가 완료된 뒤 호출합니다. |
 
 커스텀 모달 설명은 `ariaDescribedBy`와 같은 ID를 가진 요소를 연결하거나 `dialogProps["aria-describedby"]`로 지정합니다. 이름은 `ariaLabel`을 지정하거나 제공된 `titleId`를 헤딩에 붙입니다.
@@ -78,14 +79,14 @@
 | `id` | `ModalId` | 현재 항목 ID. |
 | `resolve` | `(value: T) => void` | Promise를 이행하고 항목을 제거합니다. |
 | `reject` | `(reason?: unknown) => void` | Promise를 거부하고 항목을 제거합니다. |
-| `close` | `(value?: T) => void` | `resolve`의 별칭. 값을 생략하면 `undefined`로 이행합니다. |
+| `close` | `(value?: T) => void` | 인자 없이 `close()`를 호출하면 `dismiss('close')`로 라우팅되어 `dismissValue`와 `rejectOnDismiss`를 따릅니다. `close(value)`로 호출하면 `value`로 이행합니다. |
 | `dismiss` | `(reason?: ModalDismissReason) => void` | 닫기 정책을 적용합니다. 기본 사유는 `"close"`입니다. |
 | `isTop` | `boolean` | 이 스토어의 마지막 항목이면 `true`. |
 | `index` | `number` | 가장 오래된 항목부터 세는 0 기반 위치. |
 | `titleId` | `string` | 접근 가능한 제목에 붙일 생성 ID. |
 | `descriptionId` | `string` | 설명에 붙일 생성 ID. 커스텀 모달에서는 명시적으로 연결해야 합니다. |
 
-렌더 콜백은 React 렌더링 중 실행됩니다. 훅이나 로컬 상태가 필요하면 콜백에서 React 컴포넌트를 반환하세요.
+렌더 콜백은 React 렌더링 중 실행됩니다. 훅이나 로컬 상태가 필요하면 콜백에서 React 컴포넌트를 반환하세요. 모달 내부에서 발생한 렌더 오류는 다이얼로그별 에러 바운더리가 잡아 해당 모달의 Promise를 깔끔하게 거부합니다.
 
 ## 기본 모달 옵션과 렌더러 props
 
@@ -98,6 +99,7 @@
 | `confirmLabel` | `string` | 아래 표의 종류별 기본 버튼 이름. |
 | `closedBy` | `ClosedBy` | `"closerequest"`. |
 | `className` | `string` | 생략. 루트 클래스에 추가합니다. |
+| `dialogProps` | `Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" \| "children" \| "onClose" \| "onCancel">` | 생략. 네이티브 다이얼로그의 속성입니다(`role`, `className`, 이벤트 핸들러 등 재정의 가능). 라이브러리가 close와 cancel 핸들러를 관리합니다. |
 | `ariaLabel` | `string` | 생략. 제목을 접근 가능한 이름으로 사용합니다. |
 
 | 옵션 | 기본 제목 | 확인 버튼 | 추가 옵션 |
@@ -111,8 +113,8 @@
 | `defaultValue` | `string` | 초기 렌더링 시 `""`. |
 | `placeholder` | `string` | 생략. |
 | `inputLabel` | `string` | `"Value"`. |
-| `inputType` | `HTMLInputTypeAttribute` | `"text"`. |
-| `validate` | `(value: string) => string \| null \| undefined` | 생략. 비어 있지 않은 메시지를 반환하면 다이얼로그가 열린 상태로 오류를 알립니다. 빈 문자열, `null`, `undefined`는 제출을 허용합니다. |
+| `inputType` | `'text' \| 'email' \| 'password' \| 'search' \| 'tel' \| 'url' \| 'number'` | `"text"`. |
+| `validate` | `(value: string) => string \| null \| undefined` | 생략. 비어 있지 않은 메시지를 반환하면 다이얼로그가 열린 상태로 입력 필드에 포커스를 되돌리고 오류를 알립니다. 빈 문자열, `null`, `undefined`는 제출을 허용합니다. |
 
 | 타입 | 구성 |
 | --- | --- |
@@ -144,7 +146,7 @@ function useUnsavedChangesPrompt(when: boolean, options?: UnsavedChangesPromptOp
 }
 ```
 
-컨텍스트 스토어를 사용합니다. `isBlocked`는 `when`과 같습니다. 변경 사항이 없으면 `confirmLeave()`는 즉시 `true`로 이행되고, 변경 사항이 있으면 확인을 기다립니다. `guard`는 허용된 경우에만 동작을 실행하고 거절하면 `undefined`로 이행됩니다. 동작의 오류는 호출자에게 전달됩니다.
+컨텍스트 스토어를 사용합니다. `isBlocked`는 `when`과 같습니다. 변경 사항이 없으면 `confirmLeave()`는 즉시 `true`로 이행되고, 변경 사항이 있으면 확인을 기다립니다. 같은 훅 인스턴스에서 이미 확인 창이 열려 있을 때 `confirmLeave()`나 `guard()`를 다시 호출하면 중복 모달을 쌓지 않고 진행 중인 프롬프트 결과를 공유합니다. 프롬프트가 열린 상태에서 `when`이 `true`에서 `false`로 바뀌면 활성 프롬프트가 자동으로 닫힙니다. 훅이 언마운트되면 활성 프롬프트를 `"unmount"` 사유로 닫고 `false`로 이행합니다(`guard`는 동작을 실행하지 않습니다). `guard`는 허용된 경우에만 동작을 실행하고 거절하면 `undefined`로 이행됩니다. 동작의 오류는 호출자에게 전달됩니다.
 
 ### `UnsavedChangesPromptOptions`
 
@@ -179,7 +181,7 @@ function useUnsavedChangesPrompt(when: boolean, options?: UnsavedChangesPromptOp
 | --- | --- | --- | --- |
 | `--rpm-surface` | `#fff` | `#1d2430` | 다이얼로그와 컨트롤 배경 |
 | `--rpm-text` | `#18202b` | `#f1f4f8` | 본문 글자 |
-| `--rpm-border` | `#cbd2dc` | `#4e5b6e` | 다이얼로그와 컨트롤 테두리 |
+| `--rpm-border` | `#8b95a5` | `#64748b` | 다이얼로그와 컨트롤 테두리 |
 | `--rpm-muted` | `#526071` | `#b3bfd0` | 설명 글자 |
 | `--rpm-primary` | `#2555ad` | `#99bbff` | 주요 동작 배경과 테두리 |
 | `--rpm-danger` | `#a32433` | `#ff9ba4` | 파괴적 동작과 입력 오류 |

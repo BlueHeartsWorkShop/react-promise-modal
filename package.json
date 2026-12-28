@@ -1,6 +1,6 @@
 {
   "name": "@blueheartsworkshop/react-promise-modal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "MIT",
   "description": "Zero-dependency, Promise-based headless React modal stack built on native <dialog>",
@@ -60,6 +60,7 @@
     "test:watch": "vitest",
     "demo:dev": "vite demo",
     "demo:build": "vite build demo",
-    "build:demo": "vite build demo --base ./ --outDir ../dist-demo"
+    "build:demo": "vite build demo --base ./ --outDir ../dist-demo",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   }
 }

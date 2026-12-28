@@ -52,7 +52,9 @@ await modal.confirm({ title: '계속할까요?', closedBy: 'any' })
 
 `ModalRoot`는 서버와 hydration 중에 아무것도 렌더링하지 않습니다. 모달은 렌더 중이 아니라 이벤트 핸들러나 effect에서 여세요. 서버의 모듈 단위 스토어는 요청 간에 공유될 수 있습니다.
 
-패키지에는 `'use client'` 지시어가 없습니다. Next.js App Router에서는 직접 만든 클라이언트 컴포넌트로 루트를 감싸세요.
+빌드된 번들 상단에 `'use client'` 지시어가 포함되어 있으므로 Next.js App Router의 Server Component에서 `<ModalRoot />`를 직접 렌더링할 수 있습니다.
+
+다만 함수 prop(`renderConfirm`, `renderAlert`, `renderPrompt`)이나 커스텀 `store`를 전달하려면 여전히 직접 만든 Client Component 래퍼가 필요하며, `modal.*` 호출은 클라이언트 코드에서 실행해야 합니다.
 
 ```tsx
 'use client'
@@ -60,7 +62,15 @@ await modal.confirm({ title: '계속할까요?', closedBy: 'any' })
 import { ModalRoot } from '@blueheartsworkshop/react-promise-modal'
 
 export function Modals() {
-  return <ModalRoot />
+  return (
+    <ModalRoot
+      renderAlert={({ options, resolve }) => (
+        <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>
+          {options.confirmLabel ?? '확인'}
+        </button>
+      )}
+    />
+  )
 }
 ```
 
@@ -78,7 +88,7 @@ export function Modals() {
 
 ## 렌더 콜백에서 훅이 오류를 냄
 
-콜백은 컴포넌트가 아닙니다. [폼 예제](./examples.ko.md#1-타입이-지정된-폼-모달)처럼 컴포넌트를 반환하고 그 안에서 훅을 호출하세요.
+`open`의 렌더 콜백과 `ModalRoot`의 `renderConfirm`, `renderAlert`, `renderPrompt`는 인라인 화살표 함수가 부모 리렌더 때 리마운트되지 않도록 React 컴포넌트 타입이 아닌 일반 렌더 함수로 호출됩니다. `renderPrompt={MyPrompt}`처럼 전달한 함수 안에서 훅을 직접 호출하지 말고, [폼 예제](./examples.ko.md#1-타입이-지정된-폼-모달)처럼 컴포넌트를 반환해 그 안에서 훅을 호출하세요(`renderPrompt={(props) => <MyPrompt {...props} />}`).
 
 ## toast나 dropdown이 다이얼로그 뒤에 표시됨
 

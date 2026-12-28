@@ -1,4 +1,4 @@
-import type { DialogHTMLAttributes, HTMLInputTypeAttribute, ReactNode } from 'react'
+import type { DialogHTMLAttributes, ReactNode } from 'react'
 
 export type ModalId = string
 export type ClosedBy = 'any' | 'closerequest' | 'none'
@@ -10,6 +10,7 @@ export class ModalDismissError extends Error {
     readonly modalId: ModalId,
   ) {
     super(`Modal "${modalId}" was dismissed (${reason}).`)
+    Object.setPrototypeOf(this, new.target.prototype)
     this.name = 'ModalDismissError'
   }
 }
@@ -53,6 +54,7 @@ export interface ConfirmOptions {
   closedBy?: ClosedBy
   className?: string
   ariaLabel?: string
+  dialogProps?: ModalOpenOptions<never>['dialogProps']
 }
 
 export interface AlertOptions {
@@ -62,7 +64,10 @@ export interface AlertOptions {
   closedBy?: ClosedBy
   className?: string
   ariaLabel?: string
+  dialogProps?: ModalOpenOptions<never>['dialogProps']
 }
+
+export type ModalRenderFn<T> = (props: ModalRenderProps<T>) => ReactNode
 
 export interface PromptOptions {
   title?: ReactNode
@@ -70,13 +75,14 @@ export interface PromptOptions {
   defaultValue?: string
   placeholder?: string
   inputLabel?: string
-  inputType?: HTMLInputTypeAttribute
+  inputType?: 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number'
   confirmLabel?: string
   cancelLabel?: string
   validate?: (value: string) => string | null | undefined
   closedBy?: ClosedBy
   className?: string
   ariaLabel?: string
+  dialogProps?: ModalOpenOptions<never>['dialogProps']
 }
 
 export interface BuiltInConfirmRenderProps extends ModalRenderProps<boolean> {
@@ -109,7 +115,11 @@ export interface ModalStore {
   subscribe: (listener: () => void) => () => void
   getSnapshot: () => readonly ModalEntry[]
   getServerSnapshot: () => readonly ModalEntry[]
-  open: <T>(render: (props: ModalRenderProps<T>) => ReactNode, options?: ModalOpenOptions<T>) => ModalPromise<T>
+  open: {
+    <T>(render: ModalRenderFn<T>, options: ModalOpenOptions<T> & { rejectOnDismiss: true }): ModalPromise<T>
+    <T, D = T>(render: ModalRenderFn<T>, options: ModalOpenOptions<T> & { dismissValue: D; rejectOnDismiss?: false }): ModalPromise<T | D>
+    <T>(render: ModalRenderFn<T>, options?: ModalOpenOptions<T>): ModalPromise<T | undefined>
+  }
   confirm: (options?: ConfirmOptions | string) => ModalPromise<boolean>
   alert: (options?: AlertOptions | string) => ModalPromise<void>
   prompt: (options?: PromptOptions | string) => ModalPromise<string | null>

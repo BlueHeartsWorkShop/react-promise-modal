@@ -36,20 +36,20 @@ When `HTMLDialogElement.prototype` has no `closedBy` property, as in some Safari
 - The primary button is used.
 - Both `pointerdown` and `pointerup` are outside the dialog's bounding rectangle.
 
-A drag that starts inside the dialog, such as a text selection, and ends on the backdrop does not dismiss. Calling `preventDefault()` in your `dialogProps.onPointerDown` or `onPointerUp` also prevents the dismissal.
+A drag that starts inside the dialog, such as a text selection, and ends on the backdrop does not dismiss. Calling `preventDefault()` in your `dialogProps.onPointerDown` or `onPointerUp` only prevents backdrop dismissal in fallback browsers without native `closedby` support. In browsers with native `closedby` support, set `closedBy: "closerequest"` to prevent backdrop dismissal.
 
 ### Dismissal reasons
 
 | Trigger | `ModalDismissReason` |
 | --- | --- |
 | Escape or another close request | `"escape"` |
-| Backdrop click handled by the fallback | `"backdrop"` |
-| Native close without a `cancel` event, such as `<form method="dialog">` | `"backdrop"` |
+| Backdrop click with `closedBy: "any"` (native or fallback) | `"backdrop"` |
+| Native close without a `cancel` event, such as `<form method="dialog">` or `dialog.close()` | `"close"` |
 | `modal.close()`, `modal.closeTop()`, `dismiss()` without a reason | `"close"` |
 | `modal.closeAll()` | `"closeAll"` |
-| `ModalRoot` unmounts | `"unmount"` |
+| `ModalRoot` or `useUnsavedChangesPrompt` hook unmounts | `"unmount"` |
 
-Browsers with native `closedby` support treat a backdrop click as a close request, so it can be reported as `"escape"`. Do not rely on the difference between `"escape"` and `"backdrop"`.
+Browsers with native `closedby` support treat a backdrop click as a close request. `ModalDialog` tracks pointers that start outside the dialog, so a backdrop dismissal is still reported as `"backdrop"`, Escape as `"escape"`, and `<form method="dialog">` or `dialog.close()` as `"close"`.
 
 ## Scroll containment
 
@@ -70,10 +70,18 @@ This limits scroll chaining to the page behind the dialog. Support for `overscro
 
 ## Destructive confirmations
 
-With `destructive: true`, the built-in confirm focuses Cancel, so pressing Enter right away does not run the destructive action. Otherwise it focuses the confirm button. The alert focuses its only button and the prompt focuses its input. Custom renderers choose their own `autoFocus` target.
+With `destructive: true`, the built-in confirm focuses Cancel, so pressing Enter right away does not run the destructive action. Otherwise it focuses the confirm button. The alert focuses its only button and the prompt focuses its input. Both `alert` and destructive `confirm` default to `role="alertdialog"` (overridable via `dialogProps.role`).
+
+For custom renderers, React’s `autoFocus` prop alone does not work reliably inside a native `<dialog>` because React calls `.focus()` on mount before `showModal()` opens the dialog. Instead, add `data-rpm-autofocus=""` (which `ModalDialog` focuses right after `showModal()`) or set the native `autofocus` attribute via a ref.
+
+## Error boundaries and Suspense
+
+A render error thrown inside a modal is caught by a per-dialog error boundary. The modal closes and its promise rejects cleanly with that error instead of crashing the rest of the React tree.
+
+Each dialog also wraps its content in a `<Suspense>` boundary. Set `suspenseFallback` on `ModalRoot` (default `null`) to show a fallback while modal content suspends via `React.lazy` or `use()`.
 
 ## StrictMode and unmounting
 
 In development, React StrictMode runs effects, cleans them up, and runs them again. The dialog is closed and reopened, and the pending promise is left untouched.
 
-When a `ModalRoot` really unmounts, its pending entries are dismissed with reason `"unmount"` in a microtask. Each entry follows its own dismissal policy: it fulfills with the dismissal value, or rejects when `rejectOnDismiss` is true. Mount the root high in the tree so route changes do not unmount it.
+When a `ModalRoot` really unmounts, its pending entries are dismissed with reason `"unmount"` in a microtask. Each entry follows its own dismissal policy: it fulfills with the dismissal value, or rejects when `rejectOnDismiss` is true. Mount the root high in the tree so route changes do not unmount it. In `useUnsavedChangesPrompt`, changing `when` from `true` to `false` also dismisses an active in-flight prompt.

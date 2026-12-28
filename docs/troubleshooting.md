@@ -52,7 +52,9 @@ Add the mock from the [testing example](./examples.md#6-testing-with-vitest) to 
 
 `ModalRoot` renders nothing on the server and during hydration. Open modals from event handlers or effects, not during render. A module-level store on the server can be shared between requests.
 
-The package has no `'use client'` directive. In the Next.js App Router, wrap the root in your own client component.
+The built bundle includes a `'use client'` directive at the top, so `<ModalRoot />` can be rendered directly from a Next.js App Router Server Component.
+
+Passing function props (`renderConfirm`, `renderAlert`, `renderPrompt`) or a custom `store` still requires your own Client Component wrapper, and `modal.*` calls must run in client code.
 
 ```tsx
 'use client'
@@ -60,7 +62,15 @@ The package has no `'use client'` directive. In the Next.js App Router, wrap the
 import { ModalRoot } from '@blueheartsworkshop/react-promise-modal'
 
 export function Modals() {
-  return <ModalRoot />
+  return (
+    <ModalRoot
+      renderAlert={({ options, resolve }) => (
+        <button type="button" data-rpm-autofocus="" onClick={() => resolve()}>
+          {options.confirmLabel ?? 'OK'}
+        </button>
+      )}
+    />
+  )
 }
 ```
 
@@ -78,7 +88,7 @@ Some React type versions do not declare it. For library dialogs, use the `closed
 
 ## Hooks fail inside the render callback
 
-The callback is not a component. Return a component and call hooks inside it, as in the [form example](./examples.md#1-typed-form-modal).
+`open`'s render callback as well as `renderConfirm`, `renderAlert`, and `renderPrompt` on `ModalRoot` are called as plain render functions (not React component types) so inline arrow functions never remount on parent re-renders. Do not call hooks directly inside a function passed as `renderPrompt={MyPrompt}`. Return a component and call hooks inside it (`renderPrompt={(props) => <MyPrompt {...props} />}`), as in the [form example](./examples.md#1-typed-form-modal).
 
 ## A toast or dropdown appears behind the dialog
 
