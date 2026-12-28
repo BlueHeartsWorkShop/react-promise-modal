@@ -20,11 +20,15 @@ Await a dialog result directly in your React event handler. Use ready-made confi
 
 ## Why React Promise Modal?
 
-| Feature | @blueheartsworkshop/react-promise-modal | @ebay/nice-modal-react | Manual `useState` + `<dialog>` |
-| --- | --- | --- | --- |
-| Awaitable results | Typed `open<T>` and built-in helpers | Promise-based `show()` with explicit settlement | Implement your own result contract |
-| Dialog primitive | Native `<dialog>` with a stack | Bring a dialog from your UI library | Native `<dialog>` with app-owned state |
-| Presentation | Built-in content, optional CSS, replaceable renderers | Depends on the chosen dialog component | App-owned content and CSS |
+| Feature | @blueheartsworkshop/react-promise-modal | @ebay/nice-modal-react | Radix / Headless UI | SweetAlert2 | Manual `useState` + `<dialog>` |
+| --- | --- | --- | --- | --- | --- |
+| Calling model | Imperative `await` Promise (`open<T>`) | Imperative `show()` Promise + ID registry | Declarative JSX state | Imperative `Swal.fire()` Promise | App-owned state |
+| Dialog primitive | Native `<dialog>` top layer + stack | BYO dialog component | Portal + ARIA primitive | DOM overlay (outside React tree) | Native `<dialog>` (manual stack) |
+| Built-in helpers | `confirm`, `alert`, `prompt`, `useUnsavedChangesPrompt` | None (BYO UI) | None | Rich presets (icons, timers, inputs) | Build yourself |
+| Runtime deps & size | 0 deps (`~5.9 KB` ESM gzip, optional `~0.8 KB` CSS) | 0 deps | 14 (Radix) / 5 (Headless UI) | 0 deps (`~1.26 MB` unpacked) | 0 deps |
+| Exit animations / styling | No exit animation; headless + optional CSS | Keep mounted for exit; BYO styles | Exit transitions; headless | Built-in animations & themes | Manual |
+
+See the full [Comparison Guide](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/comparison.md) for `react-confirm`, `react-modal-promise`, `react-modal`, migration mappings, and trade-offs.
 
 ## Entry points
 

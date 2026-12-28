@@ -20,11 +20,15 @@ React 이벤트 핸들러에서 다이얼로그 결과를 바로 `await`할 수 
 
 ## React Promise Modal을 선택하는 이유
 
-| 기능 | @blueheartsworkshop/react-promise-modal | @ebay/nice-modal-react | 직접 구현한 `useState` + `<dialog>` |
-| --- | --- | --- | --- |
-| 결과 대기 | 타입 지정 `open<T>`와 기본 헬퍼 | Promise 기반 `show()`와 명시적 완료 처리 | 결과 처리 직접 구현 |
-| 다이얼로그 기반 | 스택을 지원하는 네이티브 `<dialog>` | UI 라이브러리의 다이얼로그 사용 | 앱에서 네이티브 `<dialog>`의 상태 관리 |
-| 표현 | 기본 콘텐츠, 선택적 CSS, 교체 가능한 렌더러 | 선택한 다이얼로그 컴포넌트에 따름 | 앱에서 콘텐츠와 CSS 관리 |
+| 기능 | @blueheartsworkshop/react-promise-modal | @ebay/nice-modal-react | Radix / Headless UI | SweetAlert2 | 직접 구현한 `useState` + `<dialog>` |
+| --- | --- | --- | --- | --- | --- |
+| 호출 방식 | 명령형 `await` Promise (`open<T>`) | 명령형 `show()` Promise + ID 레지스트리 | 선언적 JSX 상태 | 명령형 `Swal.fire()` Promise | 앱에서 상태 관리 |
+| 다이얼로그 기반 | 네이티브 `<dialog>` top layer + 스택 | UI 라이브러리의 다이얼로그 사용 | 포털 + ARIA primitive | DOM 오버레이 (React 트리 외부) | 네이티브 `<dialog>` (수동 스택) |
+| 기본 헬퍼 | `confirm`, `alert`, `prompt`, `useUnsavedChangesPrompt` | 없음 (UI 직접 제공) | 없음 | 풍부한 프리셋 (아이콘, 타이머, 입력) | 직접 구현 |
+| 런타임 의존성 및 크기 | 0개 (`~5.9 KB` ESM gzip, 선택적 CSS `~0.8 KB`) | 0개 | 14개 (Radix) / 5개 (Headless UI) | 0개 (`~1.26 MB` unpacked) | 0개 |
+| 퇴장 애니메이션 / 스타일 | 퇴장 애니메이션 없음; headless + 선택적 CSS | 애니메이션 중 마운트 유지; 스타일 직접 제공 | 퇴장 전환 지원; headless | 내장 애니메이션 및 테마 | 직접 구현 |
+
+`react-confirm`, `react-modal-promise`, `react-modal`, 마이그레이션 매핑 및 상세한 장단점은 전체 [비교 가이드](https://github.com/BlueHeartsWorkShop/react-promise-modal/blob/main/docs/comparison.ko.md)를 참고하세요.
 
 ## 진입점
 
